@@ -956,7 +956,7 @@ window.VIDA_MINISTERIO_DATA = `
 
 </article>
 
-<article class="page" data-key="2026-12-07" data-title="30 DE NOVIEMBRE – 06 DE DICIEMBRE" data-book="EZEQUIEL 1, 2">
+<article class="page" data-key="2026-11-30" data-title="30 DE NOVIEMBRE – 06 DE DICIEMBRE" data-book="EZEQUIEL 1, 2">
 <header>
 <div class="presidente-en-pagina">Presidente: JEREMÍAS ARRICHETTA<span class="asignado"></span></div>
 <div class="inicio-programa"><strong>Canción 65</strong> y oración <span class="asignado">SEBASTIAN BRASCCETTA</span></div>
