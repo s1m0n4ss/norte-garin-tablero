@@ -992,7 +992,7 @@ window.VIDA_MINISTERIO_DATA = `
 <section class="bloque verde">
 <h3>TESOROS DE LA BIBLIA</h3>
 <div class="section"><div class="sect-title"><h4>1. Tenemos motivos para predicar sin miedo</h4></div><span class="asignado">LEÓN SEGOVIA</span><div class="duration">(10 mins.)</div></div>
-<div class="section"><div class="sect-title"><h4>2. Busquemos perlas escondidas</h4></div><span class="asignado">KEVIN GONZALES</span><div class="duration">(10 mins.)</div></div>
+<div class="section"><div class="sect-title"><h4>2. Busquemos perlas escondidas</h4></div><span class="asignado">KEVIN GONZALEZ</span><div class="duration">(10 mins.)</div></div>
 <div class="section"><div class="sect-title"><h4>3. Lectura de la biblia (Eze 3:16-27)</h4></div><span class="asignado">DANIEL COLLADO</span><div class="duration">(4 mins.)</div></div>
 </section>
 <section class="bloque amarillo">
