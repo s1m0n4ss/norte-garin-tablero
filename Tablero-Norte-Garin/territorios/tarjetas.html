@@ -87,111 +87,73 @@ function pt(lat,lng,z){
 function cargarImg(src){return new Promise(res=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src;});}
 const plantilla=(u,z,x,y)=>u.replace('{z}',z).replace('{x}',x).replace('{y}',y);
 
-/* ---------- mapa del territorio en un canvas aparte ---------- */
-async function dibujarMapaEsri(t,W,H){
-  const cv=document.createElement('canvas'); cv.width=W; cv.height=H;
-  const g=cv.getContext('2d'); g.fillStyle='#efe9da'; g.fillRect(0,0,W,H);
-  const lats=t.poly.map(p=>p[0]), lngs=t.poly.map(p=>p[1]);
-  let n=Math.max(...lats), s_=Math.min(...lats), e=Math.max(...lngs), o_=Math.min(...lngs);
-  const pa=0.12, dl=(n-s_)*pa, dg=(e-o_)*pa; n+=dl; s_-=dl; e+=dg; o_-=dg;
-  const tam=z=>{const a=pt(n,o_,z),b=pt(s_,e,z);return [b[0]-a[0],b[1]-a[1]];};
-  let z=18; for(;z>12;z--){const d=tam(z); if(d[0]<=W && d[1]<=H) break;}
-  if(z<18) z++;
-  const d=tam(z), s=Math.min(1,W/d[0],H/d[1]), Wl=W/s, Hl=H/s;
-  const c=pt((n+s_)/2,(e+o_)/2,z), ox=c[0]-Wl/2, oy=c[1]-Hl/2;
-  g.setTransform(s,0,0,s,0,0);
-  const px=(lat,lng)=>{const p=pt(lat,lng,z);return [p[0]-ox,p[1]-oy];};
-  async function capa(url){
-    const x0=Math.floor(ox/256),x1=Math.floor((ox+Wl)/256),y0=Math.floor(oy/256),y1=Math.floor((oy+Hl)/256),tareas=[];
-    for(let x=x0;x<=x1;x++) for(let y=y0;y<=y1;y++)
-      tareas.push(cargarImg(plantilla(url,z,x,y)).then(im=>{if(im) g.drawImage(im,x*256-ox,y*256-oy);}));
-    await Promise.all(tareas);
-  }
-  const linea=(pts,cerrar)=>{g.beginPath();pts.forEach((p,i)=>{const q=px(p[0],p[1]);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]);});if(cerrar)g.closePath();};
-  await capa(URL_CALLES);
-  // vecinos: borde fino punteado
-  TERR.forEach(v=>{if(v===t)return;linea(v.poly,true);g.strokeStyle='rgba(70,70,70,.7)';g.lineWidth=2.5/s;g.setLineDash([12/s,8/s]);g.stroke();g.setLineDash([]);});
-  // el territorio: relleno verde claro + borde verde oscuro
-  linea(t.poly,true);g.fillStyle='rgba(140,214,90,.45)';g.fill();
-  g.strokeStyle=VERDE_OSC;g.lineWidth=6/s;g.lineJoin='round';g.stroke();
-  await capa(URL_NOMBRES);
-  // letras de manzana
-  letrasDe(t).forEach(l=>{
-    const q=px(l.lat,l.lng);
-    g.beginPath();g.arc(q[0],q[1],28/s,0,Math.PI*2);g.fillStyle=VERDE_OSC;g.fill();
-    g.lineWidth=4/s;g.strokeStyle='#fff';g.stroke();
-    g.fillStyle='#fff';g.font='700 '+Math.round(32/s)+'px Inter, Arial, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(l.letra,q[0],q[1]+1/s);
-  });
-  g.setTransform(1,0,0,1,0,0);
-  // flecha del Norte
-  g.save();g.translate(70,70);
-  g.beginPath();g.arc(0,0,48,0,Math.PI*2);g.fillStyle='rgba(255,255,255,.95)';g.fill();g.lineWidth=3;g.strokeStyle=VERDE_OSC;g.stroke();
-  g.fillStyle=VERDE_OSC;g.beginPath();g.moveTo(0,-34);g.lineTo(15,8);g.lineTo(0,1);g.lineTo(-15,8);g.closePath();g.fill();
-  g.font='700 24px Inter, Arial, sans-serif';g.textAlign='center';g.textBaseline='alphabetic';g.fillText('N',0,36);
-  g.restore();
-  // escala gráfica de 100 m
-  const mPorPx=156543.03*Math.cos(((n+s_)/2)*Math.PI/180)/Math.pow(2,z)/ (1/s); // metros por píxel de canvas
-  const largo=100/mPorPx;
-  g.save();g.translate(W-largo-60,H-60);
-  g.fillStyle='rgba(255,255,255,.92)';g.fillRect(-14,-34,largo+28,64);
-  g.strokeStyle='#222';g.lineWidth=3;g.beginPath();g.moveTo(0,0);g.lineTo(largo,0);g.moveTo(0,-8);g.lineTo(0,8);g.moveTo(largo,-8);g.lineTo(largo,8);g.stroke();
-  g.fillStyle='#222';g.font='600 22px Inter, Arial, sans-serif';g.textAlign='center';g.fillText('100 m',largo/2,-12);
-  g.restore();
-  return cv;
-}
-
-
 /* ================================================================
-   MAPA LIMPIO (estilo ilustrado): calles de OpenStreetMap dibujadas por
-   nosotros, con nombres grandes y claros. Si no hay conexión con OSM,
-   se usa el mapa de Esri como respaldo.
+   MAPA LIMPIO: se usan las mismas imágenes de Esri que ya funcionan en la
+   app, pero se les borran los carteles chicos (números de casas, textos
+   confusos). Los nombres de las calles que importan (los límites del
+   territorio) se escriben encima, grandes y claros, desde los datos.
    ================================================================ */
-const OVERPASS=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter'];
-const CACHE_OSM={};
-function aviso(t){ try{ estado.textContent=t; }catch(e){} }
-const espera=ms=>new Promise(r=>setTimeout(r,ms));
-// Baja solo las calles de la zona que se ve en esta tarjeta (consulta chica = rápida y estable)
-async function osmDeZona(clave,S,O,N,E){
-  if(CACHE_OSM[clave]) return CACHE_OSM[clave];
-  const ck='ng-calles-v2-'+clave;
-  try{ const g=localStorage.getItem(ck); if(g){ const o=JSON.parse(g); if(o&&o.calles) return (CACHE_OSM[clave]=o); } }catch(e){}
-  const bb=[S,O,N,E].map(v=>v.toFixed(5)).join(',');
-  const q='[out:json][timeout:25];('+
-    'way["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|pedestrian)$"]('+bb+');'+
-    'way["leisure"~"^(park|garden|playground|pitch)$"]('+bb+');'+
-    'way["landuse"~"^(grass|recreation_ground|village_green)$"]('+bb+');'+
-    'way["railway"="rail"]('+bb+');'+
-  ');out geom;';
-  let datos=null, ultimo='sin respuesta';
-  for(let ronda=0; ronda<3 && !datos; ronda++){
-    for(let i=0;i<OVERPASS.length && !datos;i++){
-      const ctl=new AbortController(), reloj=setTimeout(()=>ctl.abort(),20000);
-      try{
-        const r=await fetch(OVERPASS[i],{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:ctl.signal});
-        if(!r.ok) throw new Error('el servidor '+(i+1)+' respondió '+r.status);
-        const j=await r.json(); if(j&&Array.isArray(j.elements)) datos=j; else throw new Error('respuesta vacía');
-      }catch(e){ ultimo=(e.name==='AbortError')?'el servidor '+(i+1)+' tardó demasiado':e.message; }
-      clearTimeout(reloj);
+// Borra el texto del mapa: detecta los píxeles oscuros (letras), los agranda un poco
+// para llevarse también el borde blanco, y los rellena con el color de alrededor.
+function limpiarTexto(ctx,W,H){
+  const id=ctx.getImageData(0,0,W,H), d=id.data, n=W*H;
+  let m=new Uint8Array(n);
+  for(let i=0;i<n;i++){ const k=i*4; if(0.299*d[k]+0.587*d[k+1]+0.114*d[k+2]<150) m[i]=1; }
+  // agrandar la máscara 3 píxeles (dos pasadas: horizontal y vertical)
+  const R=3, h=new Uint8Array(n), v=new Uint8Array(n);
+  for(let y=0;y<H;y++){ const o=y*W; let c=0; for(let x=-R;x<W;x++){ if(x+R<W) c+=m[o+x+R]; if(x-R-1>=0) c-=m[o+x-R-1]; if(x>=0&&c>0) h[o+x]=1; } }
+  for(let x=0;x<W;x++){ let c=0; for(let y=-R;y<H;y++){ if(y+R<H) c+=h[(y+R)*W+x]; if(y-R-1>=0) c-=h[(y-R-1)*W+x]; if(y>=0&&c>0) v[y*W+x]=1; } }
+  m=v;
+  let pend=[]; for(let i=0;i<n;i++) if(m[i]) pend.push(i);
+  const conocido=new Uint8Array(n); for(let i=0;i<n;i++) conocido[i]=m[i]?0:1;
+  for(let it=0; it<40 && pend.length; it++){
+    const nuevos=[], resto=[];
+    for(const i of pend){
+      const x=i%W, y=(i-x)/W; let r=0,g=0,b=0,c=0;
+      for(let dy=-2;dy<=2;dy++){ const yy=y+dy; if(yy<0||yy>=H) continue;
+        for(let dx=-2;dx<=2;dx++){ const xx=x+dx; if(xx<0||xx>=W) continue; const j=yy*W+xx;
+          if(conocido[j]){ const k=j*4; r+=d[k]; g+=d[k+1]; b+=d[k+2]; c++; } } }
+      if(c>=3){ const k=i*4; d[k]=r/c; d[k+1]=g/c; d[k+2]=b/c; d[k+3]=255; nuevos.push(i); } else resto.push(i);
     }
-    if(!datos) await espera(1500*(ronda+1));
+    nuevos.forEach(i=>conocido[i]=1); pend=resto;
   }
-  if(!datos) throw new Error(ultimo);
-  const calles=[],verdes=[],vias=[];
-  datos.elements.forEach(w=>{
-    if(w.type!=='way'||!w.geometry) return;
-    const pts=w.geometry.filter(p=>p&&typeof p.lat==='number').map(p=>[p.lat,p.lon]), tg=w.tags||{};
-    if(pts.length<2) return;
-    if(tg.highway) calles.push({pts,nombre:tg.name||'',tipo:tg.highway});
-    else if(tg.railway) vias.push({pts});
-    else verdes.push({pts});
-  });
-  if(!calles.length) throw new Error('el mapa no trajo calles para esta zona');
-  const o={calles,verdes,vias}; CACHE_OSM[clave]=o;
-  try{ localStorage.setItem(ck,JSON.stringify(o)); }catch(e){}
-  return o;
+  ctx.putImageData(id,0,0);
 }
-const norm=s=>(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\b(calle|avenida|av|boulevard|bv|bulevar|doctor|dr|general|gral|coronel|cnel|intendente|pasaje|pje)\b\.?/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
-const IMPORTANTES=new Set(['motorway','trunk','primary','secondary']);
+
+function centro(poly,px){ let x=0,y=0; poly.forEach(p=>{const q=px(p[0],p[1]);x+=q[0];y+=q[1];}); return [x/poly.length,y/poly.length]; }
+function textoConBorde(g,txt,x,y,ang,fuente,color){
+  g.save();g.translate(x,y);g.rotate(ang);g.font=fuente;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
+  g.lineWidth=9;g.strokeStyle='rgba(255,255,255,.97)';g.strokeText(txt,0,0);g.fillStyle=color;g.fillText(txt,0,0);g.restore();
+}
+// Escribe el nombre de la calle de cada límite (Norte, Este, Sur, Oeste) pegado a su lado del territorio
+function nombresDeLimites(g,t,px,W,H){
+  const P=t.poly.map(p=>px(p[0],p[1])), n=P.length, c=centro(t.poly,px);
+  const dirs={N:[0,-1],E:[1,0],S:[0,1],O:[-1,0]};
+  // todas las combinaciones (límite, lado del polígono), de mejor a peor; cada lado y cada límite se usan una sola vez
+  const pares=[];
+  for(let i=0;i<n;i++){
+    const a=P[i], b=P[(i+1)%n], ex=b[0]-a[0], ey=b[1]-a[1], L=Math.hypot(ex,ey); if(L<1) continue;
+    let nx=ey/L, ny=-ex/L; const mxp=(a[0]+b[0])/2, myp=(a[1]+b[1])/2;
+    if((mxp-c[0])*nx+(myp-c[1])*ny<0){ nx=-nx; ny=-ny; }
+    for(const k of ['N','E','S','O']){
+      const cos=nx*dirs[k][0]+ny*dirs[k][1]; if(cos<0.2) continue;
+      pares.push({k,i,sc:L*cos,mxp,myp,nx,ny,ang:Math.atan2(ey,ex),L});
+    }
+  }
+  pares.sort((p,q)=>q.sc-p.sc);
+  const lado=new Set(), hecho=new Set();
+  pares.forEach(p=>{
+    const nombre=(t.limites||{})[p.k]; if(!nombre||nombre==='—') return;
+    if(lado.has(p.i)||hecho.has(p.k)) return;
+    lado.add(p.i); hecho.add(p.k);
+    let ang=p.ang; if(ang>Math.PI/2) ang-=Math.PI; if(ang<-Math.PI/2) ang+=Math.PI;
+    let tam=34; g.font='700 '+tam+'px Inter, Arial, sans-serif';
+    const maxW=Math.max(220,p.L*0.95); while(g.measureText(nombre).width>maxW && tam>20){ tam-=2; g.font='700 '+tam+'px Inter, Arial, sans-serif'; }
+    const off=tam*0.95+14; let x=p.mxp+p.nx*off, y=p.myp+p.ny*off;
+    if(x<80||x>W-80||y<50||y>H-50){ x=p.mxp-p.nx*off; y=p.myp-p.ny*off; }  // si no entra afuera, va adentro
+    textoConBorde(g,nombre,x,y,ang,'700 '+tam+'px Inter, Arial, sans-serif','#1b211c');
+  });
+}
 
 function decoracionMapa(g,W,H,mPorPx){
   g.save();g.translate(70,70);
@@ -199,7 +161,7 @@ function decoracionMapa(g,W,H,mPorPx){
   g.fillStyle=VERDE_OSC;g.beginPath();g.moveTo(0,-34);g.lineTo(15,8);g.lineTo(0,1);g.lineTo(-15,8);g.closePath();g.fill();
   g.font='700 24px Inter, Arial, sans-serif';g.textAlign='center';g.textBaseline='alphabetic';g.fillText('N',0,36);
   g.restore();
-  let m=100; for(const c of [50,100,200,300]){ if(c/mPorPx>=140) {m=c;break;} m=c; }
+  let m=100; for(const c of [50,100,200,300]){ m=c; if(c/mPorPx>=140) break; }
   const largo=m/mPorPx;
   g.save();g.translate(W-largo-60,H-56);
   rrect(g,-18,-40,largo+36,76,12);g.fillStyle='rgba(255,255,255,.92)';g.fill();
@@ -209,81 +171,43 @@ function decoracionMapa(g,W,H,mPorPx){
 }
 
 async function dibujarMapa(t,W,H){
-  try{ return await dibujarMapaLimpio(t,W,H); }
-  catch(e){ console.error(e); aviso('Aviso: no se pudieron bajar las calles de OpenStreetMap ('+e.message+'). Esta tarjeta usa el mapa de respaldo, que se ve peor.'); return dibujarMapaEsri(t,W,H); }
-}
-async function dibujarMapaLimpio(t,W,H){
+  // vista: el territorio entero con aire alrededor, con las imágenes de Esri a la mayor definición que entre
+  const lats=t.poly.map(p=>p[0]), lngs=t.poly.map(p=>p[1]);
+  let n=Math.max(...lats), s_=Math.min(...lats), e=Math.max(...lngs), o_=Math.min(...lngs);
+  const dl=(n-s_)*0.12, dg=(e-o_)*0.12; n+=dl; s_-=dl; e+=dg; o_-=dg;
+  const tam=z=>{const a=pt(n,o_,z),b=pt(s_,e,z);return [b[0]-a[0],b[1]-a[1]];};
+  let z=18; for(;z>12;z--){const d=tam(z); if(d[0]<=W && d[1]<=H) break;}
+  if(z<18) z++;
+  const d=tam(z), s=Math.min(1,W/d[0],H/d[1]), Wl=Math.round(W/s), Hl=Math.round(H/s);
+  const c=pt((n+s_)/2,(e+o_)/2,z), ox=c[0]-Wl/2, oy=c[1]-Hl/2;
+  // 1) imágenes de calles de Esri en un lienzo a su tamaño real
+  const base=document.createElement('canvas'); base.width=Wl; base.height=Hl;
+  const b=base.getContext('2d',{willReadFrequently:true}); b.fillStyle='#f2efe9'; b.fillRect(0,0,Wl,Hl);
+  const x0=Math.floor(ox/256),x1=Math.floor((ox+Wl)/256),y0=Math.floor(oy/256),y1=Math.floor((oy+Hl)/256), tareas=[]; let ok=0,total=0;
+  for(let x=x0;x<=x1;x++) for(let y=y0;y<=y1;y++){ total++;
+    tareas.push(cargarImg(plantilla(URL_CALLES,z,x,y)).then(im=>{ if(im){ ok++; b.drawImage(im,x*256-ox,y*256-oy);} })); }
+  await Promise.all(tareas);
+  if(!ok) throw new Error('no se pudieron bajar las imágenes del mapa (sin conexión)');
+  // 2) borrar los carteles chicos
+  try{ limpiarTexto(b,Wl,Hl); }catch(err){ console.error(err); }
+  // 3) pasar al tamaño de la tarjeta
   const cv=document.createElement('canvas'); cv.width=W; cv.height=H;
-  const g=cv.getContext('2d');
-  const mx=lng=>lng*Math.PI/180, my=lat=>Math.log(Math.tan(Math.PI/4+lat*Math.PI/360));
-  const ilat=y=>(2*Math.atan(Math.exp(y))-Math.PI/2)*180/Math.PI, ilng=x=>x*180/Math.PI;
-  const xs=t.poly.map(p=>mx(p[1])), ys=t.poly.map(p=>my(p[0]));
-  const cx=(Math.min(...xs)+Math.max(...xs))/2, cy=(Math.min(...ys)+Math.max(...ys))/2;
-  const dx=Math.max(...xs)-Math.min(...xs), dy=Math.max(...ys)-Math.min(...ys);
-  const s=Math.min(W/(dx*1.3),H/(dy*1.3));
-  const px=(lat,lng)=>[W/2+(mx(lng)-cx)*s, H/2-(my(lat)-cy)*s];
-  const latc=(Math.min(...t.poly.map(p=>p[0]))+Math.max(...t.poly.map(p=>p[0])))/2;
-  const mPorPx=6378137*Math.cos(latc*Math.PI/180)/s;
-  const hx=W/(2*s)*1.08, hy=H/(2*s)*1.08;
-  aviso('Territorio '+t.num+': bajando las calles de la zona…');
-  const osm=await osmDeZona('t'+t.num, ilat(cy-hy), ilng(cx-hx), ilat(cy+hy), ilng(cx+hx));
-  // fondo
-  g.fillStyle='#efe7d3'; g.fillRect(0,0,W,H);
-  const trazar=(pts,cerrar)=>{g.beginPath();pts.forEach((p,i)=>{const q=px(p[0],p[1]);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]);});if(cerrar)g.closePath();};
-  // parques y plazas
-  osm.verdes.forEach(v=>{trazar(v.pts,true);g.fillStyle='#cfe4a6';g.fill();g.strokeStyle='#b8d68a';g.lineWidth=2;g.stroke();});
-  // vías del tren
-  osm.vias.forEach(v=>{trazar(v.pts,false);g.strokeStyle='#9a9a9a';g.lineWidth=5;g.setLineDash([16,10]);g.stroke();g.setLineDash([]);});
-  // calles: primero los bordes, después el relleno
-  const ancho=c=>IMPORTANTES.has(c.tipo)?[26,21]:(c.tipo==='tertiary'?[20,16]:[17,13]);
-  g.lineCap='round';g.lineJoin='round';
-  osm.calles.forEach(c=>{const a=ancho(c);trazar(c.pts,false);g.strokeStyle=IMPORTANTES.has(c.tipo)?'#d99a2b':'#d8cba9';g.lineWidth=a[0];g.stroke();});
-  osm.calles.forEach(c=>{const a=ancho(c);trazar(c.pts,false);g.strokeStyle=IMPORTANTES.has(c.tipo)?'#f6cf6a':'#fffdf6';g.lineWidth=a[1];g.stroke();});
-  // territorios vecinos
-  TERR.forEach(v=>{if(v===t)return;trazar(v.poly,true);g.strokeStyle='rgba(90,90,90,.55)';g.lineWidth=2.5;g.setLineDash([12,9]);g.stroke();g.setLineDash([]);});
+  const g=cv.getContext('2d'); g.imageSmoothingQuality='high'; g.drawImage(base,0,0,W,H);
+  const px=(lat,lng)=>{const p=pt(lat,lng,z);return [(p[0]-ox)*s,(p[1]-oy)*s];};
+  const trazar=(pts)=>{g.beginPath();pts.forEach((p,i)=>{const q=px(p[0],p[1]);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]);});g.closePath();};
+  // vecinos: borde punteado y su número
+  TERR.forEach(v=>{ if(v===t) return; trazar(v.poly); g.strokeStyle='rgba(80,80,80,.6)'; g.lineWidth=2.5; g.setLineDash([12,9]); g.stroke(); g.setLineDash([]); });
+  TERR.forEach(v=>{ if(v===t) return; const q=centro(v.poly,px); if(q[0]>60&&q[0]<W-60&&q[1]>40&&q[1]<H-40) textoConBorde(g,String(v.num),q[0],q[1],0,'700 30px Inter, Arial, sans-serif','#6b6b60'); });
   // este territorio
-  trazar(t.poly,true);g.fillStyle='rgba(124,200,84,.42)';g.fill();
-  g.strokeStyle=VERDE_OSC;g.lineWidth=6;g.lineJoin='round';g.stroke();
-  // ----- nombres de calles -----
-  const lim=Object.values(t.limites||{}).flatMap(v=>String(v).split('/')).map(norm).filter(v=>v&&v!=='—');
-  const esLimite=n=>{const a=norm(n);return !!a&&lim.some(l=>a===l||a.includes(l)||l.includes(a));};
-  const cand=[];
-  osm.calles.forEach(c=>{
-    if(!c.nombre) return;
-    let mejor=null;
-    for(let i=0;i<c.pts.length-1;i++){
-      const a=px(c.pts[i][0],c.pts[i][1]), b=px(c.pts[i+1][0],c.pts[i+1][1]);
-      const mxp=(a[0]+b[0])/2, myp=(a[1]+b[1])/2, L=Math.hypot(b[0]-a[0],b[1]-a[1]);
-      if(mxp<90||mxp>W-90||myp<50||myp>H-50) continue;
-      if(!mejor||L>mejor.L) mejor={x:mxp,y:myp,L,ang:Math.atan2(b[1]-a[1],b[0]-a[0])};
-    }
-    if(mejor) cand.push(Object.assign(mejor,{nombre:c.nombre,lim:esLimite(c.nombre)}));
-  });
-  cand.sort((a,b)=>(b.lim-a.lim)||(b.L-a.L));
-  const puestos=[], porNombre={};
-  g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
-  cand.forEach(c=>{
-    const tam=c.lim?30:23, tope=c.lim?4:2;
-    if((porNombre[c.nombre]||0)>=tope) return;
-    g.font=(c.lim?'700 ':'600 ')+tam+'px Inter, Arial, sans-serif';
-    const w=g.measureText(c.nombre).width;
-    if(!c.lim && w>c.L*1.05) return;               // no entra en el tramo
-    let ang=c.ang; if(ang>Math.PI/2) ang-=Math.PI; if(ang<-Math.PI/2) ang+=Math.PI;
-    const hw=(Math.abs(Math.cos(ang))*w+Math.abs(Math.sin(ang))*tam)/2+8, hh=(Math.abs(Math.sin(ang))*w+Math.abs(Math.cos(ang))*tam)/2+8;
-    if(puestos.some(p=>Math.abs(p.x-c.x)<p.hw+hw && Math.abs(p.y-c.y)<p.hh+hh)) return;
-    puestos.push({x:c.x,y:c.y,hw,hh}); porNombre[c.nombre]=(porNombre[c.nombre]||0)+1;
-    g.save();g.translate(c.x,c.y);g.rotate(ang);
-    g.lineWidth=7;g.strokeStyle='rgba(255,255,255,.95)';g.strokeText(c.nombre,0,0);
-    g.fillStyle='#1b211c';g.fillText(c.nombre,0,0);
-    g.restore();
-  });
-  // ----- letras de manzana -----
+  trazar(t.poly); g.fillStyle='rgba(124,200,84,.40)'; g.fill(); g.strokeStyle=VERDE_OSC; g.lineWidth=6; g.lineJoin='round'; g.stroke();
+  nombresDeLimites(g,t,px,W,H);
   letrasDe(t).forEach(l=>{
     const q=px(l.lat,l.lng);
     g.beginPath();g.arc(q[0],q[1],28,0,Math.PI*2);g.fillStyle=VERDE_OSC;g.fill();
     g.lineWidth=4;g.strokeStyle='#fff';g.stroke();
     g.fillStyle='#fff';g.font='700 32px Inter, Arial, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(l.letra,q[0],q[1]+1);
   });
+  const mPorPx=156543.03*Math.cos(((n+s_)/2)*Math.PI/180)/Math.pow(2,z)/s;
   decoracionMapa(g,W,H,mPorPx);
   return cv;
 }
@@ -374,6 +298,7 @@ async function dibujarTarjeta(t,cv){
 
 /* ---------- interfaz ---------- */
 const $=id=>document.getElementById(id);
+function aviso(t){ try{ estado.textContent=t; }catch(e){} }
 const vista=$('vista'), estado=$('estado'), sel=$('sel');
 let generadas=[]; // {num, blob, url}
 function aBlob(cv){return new Promise(r=>cv.toBlob(r,'image/png'));}
