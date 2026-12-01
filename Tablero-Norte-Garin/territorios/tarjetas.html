@@ -98,9 +98,9 @@ const plantilla=(u,z,x,y)=>u.replace('{z}',z).replace('{x}',x).replace('{y}',y);
 function limpiarTexto(ctx,W,H){
   const id=ctx.getImageData(0,0,W,H), d=id.data, n=W*H;
   let m=new Uint8Array(n);
-  for(let i=0;i<n;i++){ const k=i*4; if(0.299*d[k]+0.587*d[k+1]+0.114*d[k+2]<150) m[i]=1; }
+  for(let i=0;i<n;i++){ const k=i*4; if(0.299*d[k]+0.587*d[k+1]+0.114*d[k+2]<165) m[i]=1; }
   // agrandar la máscara 3 píxeles (dos pasadas: horizontal y vertical)
-  const R=3, h=new Uint8Array(n), v=new Uint8Array(n);
+  const R=4, h=new Uint8Array(n), v=new Uint8Array(n);
   for(let y=0;y<H;y++){ const o=y*W; let c=0; for(let x=-R;x<W;x++){ if(x+R<W) c+=m[o+x+R]; if(x-R-1>=0) c-=m[o+x-R-1]; if(x>=0&&c>0) h[o+x]=1; } }
   for(let x=0;x<W;x++){ let c=0; for(let y=-R;y<H;y++){ if(y+R<H) c+=h[(y+R)*W+x]; if(y-R-1>=0) c-=h[(y-R-1)*W+x]; if(y>=0&&c>0) v[y*W+x]=1; } }
   m=v;
@@ -126,7 +126,7 @@ function textoConBorde(g,txt,x,y,ang,fuente,color){
   g.lineWidth=9;g.strokeStyle='rgba(255,255,255,.97)';g.strokeText(txt,0,0);g.fillStyle=color;g.fillText(txt,0,0);g.restore();
 }
 // Escribe el nombre de la calle de cada límite (Norte, Este, Sur, Oeste) pegado a su lado del territorio
-function nombresDeLimites(g,t,px,W,H){
+function nombresDeLimites(g,t,px,W,H,ocupados,usados){
   const P=t.poly.map(p=>px(p[0],p[1])), n=P.length, c=centro(t.poly,px);
   const dirs={N:[0,-1],E:[1,0],S:[0,1],O:[-1,0]};
   // todas las combinaciones (límite, lado del polígono), de mejor a peor; cada lado y cada límite se usan una sola vez
@@ -152,6 +152,68 @@ function nombresDeLimites(g,t,px,W,H){
     const off=tam*0.95+14; let x=p.mxp+p.nx*off, y=p.myp+p.ny*off;
     if(x<80||x>W-80||y<50||y>H-50){ x=p.mxp-p.nx*off; y=p.myp-p.ny*off; }  // si no entra afuera, va adentro
     textoConBorde(g,nombre,x,y,ang,'700 '+tam+'px Inter, Arial, sans-serif','#1b211c');
+    const w=g.measureText(nombre).width;
+    ocupados.push(caja(x,y,w,tam,ang)); usados[normNombre(nombre)]=(usados[normNombre(nombre)]||0)+1;
+  });
+}
+
+
+/* ---------- nombres de las calles de adentro y de alrededor ----------
+   Las letras de las manzanas (A, B, C…) dan el centro de cada manzana. Entre dos manzanas
+   vecinas hay una calle: se le pregunta a Esri (el mismo buscador que usa el mapa de la app)
+   cómo se llama la calle en el punto medio, y se escribe su nombre a lo largo de esa calle. */
+const GEO='https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/';
+const CACHE_CALLE={}; let FALLOS_CALLE=0;
+const normNombre=x=>(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+async function nombreDeCalle(lat,lng){
+  const k=lat.toFixed(5)+','+lng.toFixed(5); if(k in CACHE_CALLE) return CACHE_CALLE[k];
+  let nombre='';
+  const ctl=new AbortController(), reloj=setTimeout(()=>ctl.abort(),9000);
+  try{
+    const r=await fetch(GEO+'reverseGeocode?f=json&langCode=es&featureTypes=StreetName&distance=45&location='+lng.toFixed(6)+','+lat.toFixed(6),{signal:ctl.signal});
+    const j=await r.json(), a=j&&j.address;
+    if(a){ nombre=String(a.ShortLabel||a.Address||a.Match_addr||'').split(',')[0].replace(/\s+\d+\s*$/,'').trim(); }
+    else FALLOS_CALLE++;
+  }catch(e){ FALLOS_CALLE++; }
+  clearTimeout(reloj);
+  return (CACHE_CALLE[k]=nombre);
+}
+async function enParalelo(items,fn,n){
+  let i=0; const out=new Array(items.length);
+  await Promise.all(Array.from({length:n},async()=>{ while(i<items.length){ const j=i++; out[j]=await fn(items[j]); } }));
+  return out;
+}
+function caja(x,y,w,tam,ang){ // caja que ocupa un texto girado (para que no se pisen)
+  return {x,y,hw:(Math.abs(Math.cos(ang))*w+Math.abs(Math.sin(ang))*tam)/2+10, hh:(Math.abs(Math.sin(ang))*w+Math.abs(Math.cos(ang))*tam)/2+10};
+}
+async function nombresInteriores(g,t,px,W,H,ocupados,usados){
+  // centros de manzana que se ven en la tarjeta (de este territorio y de los de alrededor)
+  const pts=LETRAS.map(l=>({lat:l.lat,lng:l.lng,q:px(l.lat,l.lng)})).filter(o=>o.q[0]>-120&&o.q[0]<W+120&&o.q[1]>-120&&o.q[1]<H+120);
+  if(pts.length<2) return;
+  const nn=pts.map(a=>Math.min(...pts.filter(b=>b!==a).map(b=>Math.hypot(a.q[0]-b.q[0],a.q[1]-b.q[1]))));
+  const med=nn.slice().sort((a,b)=>a-b)[Math.floor(nn.length/2)];
+  const pares=[], vistos=[];
+  for(let i=0;i<pts.length;i++) for(let j=i+1;j<pts.length;j++){
+    const a=pts[i].q,b=pts[j].q, d=Math.hypot(a[0]-b[0],a[1]-b[1]);
+    if(d>med*1.35||d<med*0.4) continue;
+    const mx=(a[0]+b[0])/2, my=(a[1]+b[1])/2;
+    if(mx<40||mx>W-40||my<40||my>H-40) continue;
+    if(vistos.some(v=>Math.hypot(v[0]-mx,v[1]-my)<25)) continue;
+    vistos.push([mx,my]);
+    pares.push({mx,my,ang:Math.atan2(b[1]-a[1],b[0]-a[0])+Math.PI/2,lat:(pts[i].lat+pts[j].lat)/2,lng:(pts[i].lng+pts[j].lng)/2});
+  }
+  const nombres=await enParalelo(pares,p=>nombreDeCalle(p.lat,p.lng),6);
+  g.textAlign='center'; g.textBaseline='middle';
+  const tam=26, fuente='700 '+tam+'px Inter, Arial, sans-serif';
+  pares.forEach((p,i)=>{
+    const nombre=nombres[i]; if(!nombre) return;
+    const kn=normNombre(nombre); if((usados[kn]||0)>=3) return;
+    let ang=p.ang; while(ang>Math.PI/2) ang-=Math.PI; while(ang<-Math.PI/2) ang+=Math.PI;
+    g.font=fuente; const w=g.measureText(nombre).width, c=caja(p.mx,p.my,w,tam,ang);
+    if(c.x-c.hw<10||c.x+c.hw>W-10||c.y-c.hh<10||c.y+c.hh>H-10) return;  // se cortaría en el borde
+    if(ocupados.some(o=>Math.abs(o.x-c.x)<o.hw+c.hw && Math.abs(o.y-c.y)<o.hh+c.hh)) return;
+    textoConBorde(g,nombre,p.mx,p.my,ang,fuente,'#2b2b26');
+    ocupados.push(c); usados[kn]=(usados[kn]||0)+1;
   });
 }
 
@@ -195,12 +257,21 @@ async function dibujarMapa(t,W,H){
   const g=cv.getContext('2d'); g.imageSmoothingQuality='high'; g.drawImage(base,0,0,W,H);
   const px=(lat,lng)=>{const p=pt(lat,lng,z);return [(p[0]-ox)*s,(p[1]-oy)*s];};
   const trazar=(pts)=>{g.beginPath();pts.forEach((p,i)=>{const q=px(p[0],p[1]);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]);});g.closePath();};
+  // lo que queda afuera del territorio se atenúa, para que el territorio resalte
+  g.save(); g.beginPath(); g.rect(0,0,W,H); t.poly.forEach((p,i)=>{const q=px(p[0],p[1]);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]);}); g.closePath();
+  g.clip('evenodd'); g.fillStyle='rgba(250,247,238,.38)'; g.fillRect(0,0,W,H); g.restore();
   // vecinos: borde punteado y su número
   TERR.forEach(v=>{ if(v===t) return; trazar(v.poly); g.strokeStyle='rgba(80,80,80,.6)'; g.lineWidth=2.5; g.setLineDash([12,9]); g.stroke(); g.setLineDash([]); });
   TERR.forEach(v=>{ if(v===t) return; const q=centro(v.poly,px); if(q[0]>60&&q[0]<W-60&&q[1]>40&&q[1]<H-40) textoConBorde(g,String(v.num),q[0],q[1],0,'700 30px Inter, Arial, sans-serif','#6b6b60'); });
   // este territorio
-  trazar(t.poly); g.fillStyle='rgba(124,200,84,.40)'; g.fill(); g.strokeStyle=VERDE_OSC; g.lineWidth=6; g.lineJoin='round'; g.stroke();
-  nombresDeLimites(g,t,px,W,H);
+  trazar(t.poly); g.fillStyle='rgba(124,200,84,.34)'; g.fill();
+  g.save(); g.shadowColor='rgba(15,76,58,.55)'; g.shadowBlur=22; g.strokeStyle=VERDE_OSC; g.lineWidth=6; g.lineJoin='round'; g.stroke(); g.restore();
+  g.strokeStyle=VERDE_OSC; g.lineWidth=6; g.stroke();
+  const ocupados=[{x:70,y:70,hw:75,hh:75},{x:W-190,y:H-56,hw:200,hh:60}], usados={};
+  nombresDeLimites(g,t,px,W,H,ocupados,usados);
+  aviso('Territorio '+t.num+': buscando los nombres de las calles…');
+  try{ await nombresInteriores(g,t,px,W,H,ocupados,usados); }catch(err){ console.error(err); }
+  if(FALLOS_CALLE>0 && Object.values(CACHE_CALLE).every(v=>!v)) aviso('Aviso: no se pudieron consultar los nombres de las calles de adentro; solo figuran los límites.');
   letrasDe(t).forEach(l=>{
     const q=px(l.lat,l.lng);
     g.beginPath();g.arc(q[0],q[1],28,0,Math.PI*2);g.fillStyle=VERDE_OSC;g.fill();
@@ -221,12 +292,30 @@ function libro(g,x,y,w,h,color){ // libro abierto simple
   g.beginPath();g.moveTo(m,y+h*.18);g.quadraticCurveTo(x+w*.75,y-h*.05,x+w,y+h*.1);g.lineTo(x+w,y+h*.85);g.quadraticCurveTo(x+w*.75,y+h*.7,m,y+h*.95);g.closePath();g.stroke();
   g.restore();
 }
-function panel(g,x,y,w,h,titulo){
-  g.save();
-  rrect(g,x,y,w,h,18);g.fillStyle='#fbfaf4';g.fill();g.lineWidth=3;g.strokeStyle=VERDE;g.stroke();
-  g.save();rrect(g,x,y,w,h,18);g.clip();g.fillStyle=VERDE;g.fillRect(x,y,w,62);g.restore();
-  g.fillStyle='#fff';g.font='700 32px Inter, Arial, sans-serif';g.textAlign='left';g.textBaseline='middle';g.fillText(titulo,x+30,y+33);
+function icono(g,tipo,x,y){ // íconos blancos simples de 34 px
+  g.save();g.translate(x,y);g.fillStyle='#fff';g.strokeStyle='#fff';g.lineWidth=3.5;g.lineJoin='round';
+  if(tipo==='pin'){ g.beginPath();g.arc(0,-4,12,Math.PI*0.85,Math.PI*0.15);g.lineTo(0,22);g.closePath();g.fill();
+    g.globalCompositeOperation='destination-out';g.beginPath();g.arc(0,-5,4.5,0,Math.PI*2);g.fill(); }
+  else if(tipo==='grid'){ for(let i=0;i<3;i++)for(let j=0;j<3;j++){ g.fillRect(-15+i*11,-15+j*11,8,8); } }
+  else { rrect(g,-15,-12,30,28,4);g.stroke();g.fillRect(-15,-12,30,8);g.fillRect(-9,-18,4,9);g.fillRect(5,-18,4,9);
+    for(let i=0;i<3;i++)for(let j=0;j<2;j++){ g.fillRect(-10+i*8,0+j*8,5,5); } }
   g.restore();
+}
+function panel(g,x,y,w,h,titulo,ico){
+  g.save();
+  g.shadowColor='rgba(0,0,0,.18)';g.shadowBlur=16;g.shadowOffsetY=5;
+  rrect(g,x,y,w,h,18);g.fillStyle='#fbfaf4';g.fill();
+  g.shadowColor='transparent';
+  g.lineWidth=3;g.strokeStyle=VERDE;g.stroke();
+  g.save();rrect(g,x,y,w,h,18);g.clip();
+  const gp=g.createLinearGradient(x,y,x+w,y);gp.addColorStop(0,'#0a5030');gp.addColorStop(1,'#14703f');g.fillStyle=gp;g.fillRect(x,y,w,62);g.restore();
+  icono(g,ico,x+44,y+33);
+  g.fillStyle='#fff';g.font='700 32px Inter, Arial, sans-serif';g.textAlign='left';g.textBaseline='middle';g.fillText(titulo,x+78,y+33);
+  g.restore();
+}
+function hoja(g,x,y,len,ang,col){
+  g.save();g.translate(x,y);g.rotate(ang);g.fillStyle=col;
+  g.beginPath();g.moveTo(0,0);g.quadraticCurveTo(len*.5,-len*.28,len,0);g.quadraticCurveTo(len*.5,len*.28,0,0);g.fill();g.restore();
 }
 function qrImg(texto){
   const q=qrcode(0,'M');q.addData(texto);q.make();
@@ -263,12 +352,13 @@ async function dibujarTarjeta(t,cv){
   // ----- mapa -----
   const MX=20,MY=205,MW=CW-40,MH=660;
   const mapa=await dibujarMapa(t,MW,MH);
+  g.save();g.shadowColor='rgba(0,0,0,.22)';g.shadowBlur=18;g.shadowOffsetY=5;rrect(g,MX,MY,MW,MH,22);g.fillStyle='#fff';g.fill();g.restore();
   g.save();rrect(g,MX,MY,MW,MH,22);g.clip();g.drawImage(mapa,MX,MY);g.restore();
   rrect(g,MX,MY,MW,MH,22);g.lineWidth=3;g.strokeStyle='#b9c4b0';g.stroke();
   // ----- paneles -----
   const PY=885,PH=265,PW=560,GAP=(CW-40-PW*3)/2, X1=20, X2=X1+PW+GAP, X3=X2+PW+GAP;
   // límites
-  panel(g,X1,PY,PW,PH,'LÍMITES');
+  panel(g,X1,PY,PW,PH,'LÍMITES','pin');
   const lim=t.limites||{},nom={N:'Norte',E:'Este',S:'Sur',O:'Oeste'};
   ['N','E','S','O'].forEach((k,i)=>{
     const y=PY+62+i*50, v=(lim[k]&&lim[k]!=='—')?lim[k]:'—';
@@ -278,12 +368,12 @@ async function dibujarTarjeta(t,cv){
     g.fillStyle='#1b211c';ajustar(g,v,PW-200,'500 {px}px Inter, Arial, sans-serif',27,16);g.fillText(v,X1+170,y+26);
   });
   // manzanas
-  panel(g,X2,PY,PW,PH,'MANZANAS');
+  panel(g,X2,PY,PW,PH,'MANZANAS','grid');
   const lt=letrasUnicas(t).join(' · ')||'—';
   g.fillStyle=VERDE_OSC;g.textAlign='center';g.textBaseline='middle';
   ajustar(g,lt,PW-60,'700 {px}px Inter, Arial, sans-serif',76,32);g.fillText(lt,X2+PW/2,PY+62+(PH-62)/2);
   // fechas
-  panel(g,X3,PY,PW,PH,'FECHAS');
+  panel(g,X3,PY,PW,PH,'FECHAS','cal');
   g.fillStyle=VERDE_OSC;g.font='700 34px Inter, Arial, sans-serif';g.textAlign='left';g.textBaseline='alphabetic';
   g.fillText('Asignado:',X3+30,PY+150);g.fillText('Terminado:',X3+30,PY+226);
   g.strokeStyle=VERDE_OSC;g.lineWidth=2;
@@ -291,6 +381,7 @@ async function dibujarTarjeta(t,cv){
   // ----- pie -----
   g.fillStyle=gr;g.fillRect(0,1172,CW,68);
   g.beginPath();g.moveTo(0,1172);g.bezierCurveTo(500,1156,1100,1190,CW,1166);g.lineTo(CW,1174);g.bezierCurveTo(1100,1198,500,1164,0,1180);g.closePath();g.fillStyle=DORADO;g.fill();
+  for(let i=0;i<9;i++){ hoja(g,CW-60-i*34,1236,70+((i*17)%30),-Math.PI/2-0.9+i*0.2,'rgba(255,255,255,'+(0.10+(i%3)*0.04)+')'); hoja(g,CW-80-i*34,1236,60+((i*11)%25),-Math.PI/2+0.7-i*0.15,'rgba(232,185,35,.18)'); }
   g.fillStyle='#fff';g.font='500 28px Inter, Arial, sans-serif';g.textAlign='left';g.textBaseline='middle';
   g.fillText('Congregación Norte Garín  ·  norte-garin.netlify.app/territorios/#'+t.num,50,1214);
   return cv;
