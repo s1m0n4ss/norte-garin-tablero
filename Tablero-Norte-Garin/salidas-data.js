@@ -625,7 +625,102 @@
     },
   };
 
-  const CALENDARIO = [JUN_2026, JUL_2026, AGO_2026, SEP_2026, OCT_2026, NOV_2026];
+  // =========================
+  //   DICIEMBRE 2026
+  // =========================
+  const DIC_2026 = {
+    y: 2026,
+    m: 12,
+    d: {
+      1: [{ h: "18:00", l: "Plaza de Vicenzo", c: "Horacio Salgado", t: "40" }],
+
+      2: [{ h: "9:00", l: "Familia Flores", c: "Francisco Araoz", t: "9" }],
+
+      3: [{ h: "9:00", l: "Colón y Olivera César", c: "Juan Carlos Sánchez", t: "29" }],
+
+      4: [{ h: "9:00", l: "Casa Doris Talarico", c: "León Segovia", t: "23" }],
+
+      5: [
+        { h: "9:30", l: "Salida congregacional · Salón del Reino", c: "León Segovia", t: "3, 6" },
+        { h: "18:00", l: "Pred. Pública · Estación Garín", c: "Adolfo Gutiérrez" },
+      ],
+
+      6: [{ type: "reunion", l: "Reunión de congregación" }],
+
+      7: [{ h: "9:00", l: "Casa Carmen Casas", c: "León Segovia", t: "11" }],
+
+      8: [{ type: "feriado", l: "Feriado · Sin salida" }],
+
+      9: [
+        { h: "9:00", l: "Familia Flores", c: "Francisco Araoz", t: "27" },
+        { h: "19:00", l: "📞 Por Zoom", c: "Juan Carlos Sánchez" },
+      ],
+
+      10: [{ h: "9:00", l: "Maipú y Pellegrini", c: "Juan Carlos Sánchez", t: "35" }],
+
+      11: [{ h: "9:00", l: "Casa Doris Talarico", c: "León Segovia", t: "19" }],
+
+      12: [
+        { h: "9:30", l: "Grupo 1 – Familia Segovia", c: "Diego Sarraute", t: "24" },
+        { h: "9:30", l: "Grupo 2 – Casa Manuel Feril", c: "Lucas Dos Santos", t: "21" },
+        { h: "9:30", l: "Grupo 3 – Familia Sánchez", c: "Horacio Salgado", t: "8" },
+        { h: "9:30", l: "Grupo 4 – Hermana Norma Barrera", c: "Ezequiel Kunigk", t: "37" },
+        { h: "18:00", l: "Pred. Pública · Estación Garín", c: "Adolfo Gutiérrez" },
+      ],
+
+      13: [{ type: "reunion", l: "Reunión de congregación" }],
+
+      14: [{ h: "9:00", l: "Casa Carmen Casas", c: "León Segovia", t: "10" }],
+
+      15: [{ h: "18:00", l: "Plaza de Vicenzo", c: "Horacio Salgado", t: "43" }],
+
+      16: [{ h: "9:00", l: "Familia Flores", c: "Francisco Araoz", t: "33" }],
+
+      17: [{ h: "9:00", l: "F. Diaz y Magallanes", c: "Juan Carlos Sánchez", t: "31" }],
+
+      18: [{ h: "9:00", l: "Casa Doris Talarico", c: "León Segovia", t: "18" }],
+
+      19: [
+        { h: "9:30", l: "Salida congregacional · F. Diaz y Patricias Argentinas", c: "Horacio Salgado", t: "34, 36" },
+        { h: "18:00", l: "Pred. Pública · Estación Garín", c: "Adolfo Gutiérrez" },
+      ],
+
+      20: [{ type: "reunion", l: "Reunión de congregación" }],
+
+      21: [{ h: "9:00", l: "Casa Carmen Casas", c: "León Segovia", t: "16" }],
+
+      22: [{ h: "18:00", l: "Plaza de Vicenzo", c: "Horacio Salgado", t: "39" }],
+
+      23: [
+        { h: "9:00", l: "Familia Flores", c: "Francisco Araoz", t: "15" },
+        { h: "19:00", l: "📞 Por Zoom", c: "Juan Carlos Sánchez" },
+      ],
+
+      24: [{ h: "9:00", l: "Francia y Magallanes", c: "Juan Carlos Sánchez", t: "30" }],
+
+      25: [{ type: "feriado", l: "Navidad · Sin salida" }],
+
+      26: [
+        { h: "9:30", l: "Grupo 1 – 12 de Octubre y G. C. Necochea", c: "Daniel Albis", t: "42" },
+        { h: "9:30", l: "Grupo 2 – G.C. Concordia y Ravignani", c: "Lucas Dos Santos", t: "53" },
+        { h: "9:30", l: "Grupo 3 – G. C. Concordia y Ambrosetti", c: "Sebastián Brasccetta", t: "55" },
+        { h: "9:30", l: "Grupo 4 – Puente 5", c: "Lucas Segovia", t: "56" },
+        { h: "18:00", l: "Pred. Pública · Estación Garín", c: "Adolfo Gutiérrez" },
+      ],
+
+      27: [{ type: "reunion", l: "Reunión de congregación" }],
+
+      28: [{ h: "9:00", l: "Casa Carmen Casas", c: "León Segovia", t: "6" }],
+
+      29: [{ h: "18:00", l: "Plaza de Vicenzo", c: "Horacio Salgado", t: "45" }],
+
+      30: [{ h: "9:00", l: "Familia Flores", c: "Francisco Araoz", t: "9" }],
+
+      31: [{ h: "9:00", l: "Uruguay y Alte. Brown", c: "Juan Carlos Sánchez", t: "22" }],
+    },
+  };
+
+  const CALENDARIO = [JUN_2026, JUL_2026, AGO_2026, SEP_2026, OCT_2026, NOV_2026, DIC_2026];
 
   function getEntriesForDate(date) {
     const d = startOfDay(date);
@@ -666,6 +761,7 @@
     SEP_2026,
     OCT_2026,
     NOV_2026,
+    DIC_2026,
     getEntriesForDate,
     getTodayText,
     getDayText,
