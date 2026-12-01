@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Tarjetas de territorios · Norte Garín</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#f6f0e4;--card:#fffdf8;--accent:#0f4c3a;--beige:#ede3cf;--text:#1b211c}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:'Inter',system-ui,sans-serif;font-size:1.125rem;line-height:1.55;background:var(--bg);color:var(--text)}
+  main{max-width:1100px;margin:0 auto;padding:1.5rem 1rem 3rem}
+  h1{font-size:1.7rem;margin:0 0 .5rem;font-weight:700}
+  p{margin:.4rem 0 1rem}
+  .barra{display:flex;flex-wrap:wrap;gap:.75rem;align-items:center;margin:1rem 0}
+  button,select{font:inherit;min-height:48px;padding:.5rem 1.1rem;border-radius:10px;border:0;cursor:pointer}
+  button.principal{background:var(--accent);color:#fff;font-weight:600}
+  button.sec,select{background:var(--beige);color:var(--accent);font-weight:600}
+  button:disabled{opacity:1;background:#7d8f86;color:#fff;cursor:wait}
+  #estado{font-weight:500;min-height:1.6em}
+  #vista{width:100%;height:auto;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.18);background:#fff;display:block}
+  #lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:1rem;margin-top:1.5rem}
+  #lista a{display:block;background:var(--card);border-radius:12px;box-shadow:0 1px 6px rgba(0,0,0,.12);padding:.5rem;text-decoration:none;color:var(--accent);font-weight:600;text-align:center}
+  #lista img{width:100%;height:auto;border-radius:8px;display:block;margin-bottom:.4rem}
+</style>
+</head>
+<body>
+<main>
+  <h1>Tarjetas de territorios</h1>
+  <p>Genera la tarjeta de cada territorio como imagen (PNG, tamaño A4 horizontal). Necesita conexión para bajar los mapas.</p>
+  <div class="barra">
+    <label for="sel">Territorio:</label>
+    <select id="sel"></select>
+    <button class="sec" id="btnUna" type="button">Ver y descargar esta</button>
+    <button class="principal" id="btnTodas" type="button">Generar las tarjetas de todos</button>
+    <button class="sec" id="btnZip" type="button" hidden>Descargar todas en un ZIP</button>
+  </div>
+  <div id="estado" role="status"></div>
+  <canvas id="vista" width="1754" height="1240" aria-label="Vista previa de la tarjeta"></canvas>
+  <div id="lista"></div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+/* ================================================================
+   Tarjetas de territorios como imagen.
+   Los datos (TERRITORIOS, CALLES, LETRAS) se leen de index.html para
+   tener una sola fuente. Si "Exportar para el visor" cambia ese archivo,
+   las tarjetas se actualizan solas.
+   ================================================================ */
+const BASE_QR='https://norte-garin.netlify.app/territorios/#';
+const URL_CALLES='https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}';
+const URL_NOMBRES='https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}';
+const CW=1754, CH=1240;                 // A4 horizontal a 150 ppp
+const VERDE='#0b5a34', VERDE2='#1f7a47', VERDE_OSC='#0f4c3a', DORADO='#e8b923', PALIDO='#e3f2d4';
+let TERR=[], CALLES=[], LETRAS=[];
+
+function sacar(src,nombre){
+  const ini=src.indexOf('const '+nombre+' = ['); if(ini<0) throw new Error('No encontré '+nombre);
+  const fin=src.indexOf('\n];',ini);
+  return (new Function('return '+src.slice(ini+('const '+nombre+' = ').length,fin+2)))();
+}
+async function cargarDatos(){
+  const src=await (await fetch('index.html',{cache:'no-cache'})).text();
+  TERR=sacar(src,'TERRITORIOS'); CALLES=sacar(src,'CALLES'); LETRAS=sacar(src,'LETRAS');
+  // las plazas no llevan tarjeta
+  const m=src.match(/const PLAZAS=\{([^}]*)\}/); const plazas=m?[...m[1].matchAll(/(\d+)\s*:/g)].map(x=>+x[1]):[];
+  TERR=TERR.filter(t=>!plazas.includes(t.num)).sort((a,b)=>a.num-b.num);
+}
+function enPoligono(lat,lng,poly){
+  let d=false; for(let i=0,j=poly.length-1;i<poly.length;j=i++){
+    const [yi,xi]=poly[i],[yj,xj]=poly[j];
+    if(((yi>lat)!==(yj>lat)) && (lng<(xj-xi)*(lat-yi)/(yj-yi)+xi)) d=!d;
+  } return d;
+}
+const letrasDe=t=>LETRAS.filter(l=>enPoligono(l.lat,l.lng,t.poly));
+const letrasUnicas=t=>[...new Set(letrasDe(t).map(l=>l.letra))].sort((a,b)=>a.localeCompare(b,'es',{numeric:true}));
+
+/* ---------- proyección Web Mercator ---------- */
+function pt(lat,lng,z){
+  const n=256*Math.pow(2,z), r=lat*Math.PI/180;
+  return [(lng+180)/360*n,(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n];
+}
+function cargarImg(src){return new Promise(res=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src;});}
+const plantilla=(u,z,x,y)=>u.replace('{z}',z).replace('{x}',x).replace('{y}',y);
+
+/* ---------- mapa del territorio en un canvas aparte ---------- */
+async function dibujarMapa(t,W,H){
+  const cv=document.createElement('canvas'); cv.width=W; cv.height=H;
+  const g=cv.getContext('2d'); g.fillStyle='#efe9da'; g.fillRect(0,0,W,H);
+  const lats=t.poly.map(p=>p[0]), lngs=t.poly.map(p=>p[1]);
+  let n=Math.max(...lats), s_=Math.min(...lats), e=Math.max(...lngs), o_=Math.min(...lngs);
+  const pa=0.12, dl=(n-s_)*pa, dg=(e-o_)*pa; n+=dl; s_-=dl; e+=dg; o_-=dg;
+  const tam=z=>{const a=pt(n,o_,z),b=pt(s_,e,z);return [b[0]-a[0],b[1]-a[1]];};
+  let z=18; for(;z>12;z--){const d=tam(z); if(d[0]<=W && d[1]<=H) break;}
+  if(z<18) z++;
+  const d=tam(z), s=Math.min(1,W/d[0],H/d[1]), Wl=W/s, Hl=H/s;
+  const c=pt((n+s_)/2,(e+o_)/2,z), ox=c[0]-Wl/2, oy=c[1]-Hl/2;
+  g.setTransform(s,0,0,s,0,0);
+  const px=(lat,lng)=>{const p=pt(lat,lng,z);return [p[0]-ox,p[1]-oy];};
+  async function capa(url){
+    const x0=Math.floor(ox/256),x1=Math.floor((ox+Wl)/256),y0=Math.floor(oy/256),y1=Math.floor((oy+Hl)/256),tareas=[];
+    for(let x=x0;x<=x1;x++) for(let y=y0;y<=y1;y++)
+      tareas.push(cargarImg(plantilla(url,z,x,y)).then(im=>{if(im) g.drawImage(im,x*256-ox,y*256-oy);}));
+    await Promise.all(tareas);
+  }
+  const linea=(pts,cerrar)=>{g.beginPath();pts.forEach((p,i)=>{const q=px(p[0],p[1]);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]);});if(cerrar)g.closePath();};
+  await capa(URL_CALLES);
+  // vecinos: borde fino punteado
+  TERR.forEach(v=>{if(v===t)return;linea(v.poly,true);g.strokeStyle='rgba(70,70,70,.7)';g.lineWidth=2.5/s;g.setLineDash([12/s,8/s]);g.stroke();g.setLineDash([]);});
+  // el territorio: relleno verde claro + borde verde oscuro
+  linea(t.poly,true);g.fillStyle='rgba(140,214,90,.45)';g.fill();
+  g.strokeStyle=VERDE_OSC;g.lineWidth=6/s;g.lineJoin='round';g.stroke();
+  await capa(URL_NOMBRES);
+  // letras de manzana
+  letrasDe(t).forEach(l=>{
+    const q=px(l.lat,l.lng);
+    g.beginPath();g.arc(q[0],q[1],28/s,0,Math.PI*2);g.fillStyle=VERDE_OSC;g.fill();
+    g.lineWidth=4/s;g.strokeStyle='#fff';g.stroke();
+    g.fillStyle='#fff';g.font='700 '+Math.round(32/s)+'px Inter, Arial, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(l.letra,q[0],q[1]+1/s);
+  });
+  g.setTransform(1,0,0,1,0,0);
+  // flecha del Norte
+  g.save();g.translate(70,70);
+  g.beginPath();g.arc(0,0,48,0,Math.PI*2);g.fillStyle='rgba(255,255,255,.95)';g.fill();g.lineWidth=3;g.strokeStyle=VERDE_OSC;g.stroke();
+  g.fillStyle=VERDE_OSC;g.beginPath();g.moveTo(0,-34);g.lineTo(15,8);g.lineTo(0,1);g.lineTo(-15,8);g.closePath();g.fill();
+  g.font='700 24px Inter, Arial, sans-serif';g.textAlign='center';g.textBaseline='alphabetic';g.fillText('N',0,36);
+  g.restore();
+  // escala gráfica de 100 m
+  const mPorPx=156543.03*Math.cos(((n+s_)/2)*Math.PI/180)/Math.pow(2,z)/ (1/s); // metros por píxel de canvas
+  const largo=100/mPorPx;
+  g.save();g.translate(W-largo-60,H-60);
+  g.fillStyle='rgba(255,255,255,.92)';g.fillRect(-14,-34,largo+28,64);
+  g.strokeStyle='#222';g.lineWidth=3;g.beginPath();g.moveTo(0,0);g.lineTo(largo,0);g.moveTo(0,-8);g.lineTo(0,8);g.moveTo(largo,-8);g.lineTo(largo,8);g.stroke();
+  g.fillStyle='#222';g.font='600 22px Inter, Arial, sans-serif';g.textAlign='center';g.fillText('100 m',largo/2,-12);
+  g.restore();
+  return cv;
+}
+
+/* ---------- piezas de la tarjeta ---------- */
+function rrect(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();}
+function libro(g,x,y,w,h,color){ // libro abierto simple
+  g.save();g.strokeStyle=color;g.fillStyle=color;g.lineWidth=5;g.lineJoin='round';
+  const m=x+w/2;
+  g.beginPath();g.moveTo(m,y+h*.18);g.quadraticCurveTo(x+w*.25,y-h*.05,x,y+h*.1);g.lineTo(x,y+h*.85);g.quadraticCurveTo(x+w*.25,y+h*.7,m,y+h*.95);g.closePath();g.stroke();
+  g.beginPath();g.moveTo(m,y+h*.18);g.quadraticCurveTo(x+w*.75,y-h*.05,x+w,y+h*.1);g.lineTo(x+w,y+h*.85);g.quadraticCurveTo(x+w*.75,y+h*.7,m,y+h*.95);g.closePath();g.stroke();
+  g.restore();
+}
+function panel(g,x,y,w,h,titulo){
+  g.save();
+  rrect(g,x,y,w,h,18);g.fillStyle='#fbfaf4';g.fill();g.lineWidth=3;g.strokeStyle=VERDE;g.stroke();
+  g.save();rrect(g,x,y,w,h,18);g.clip();g.fillStyle=VERDE;g.fillRect(x,y,w,62);g.restore();
+  g.fillStyle='#fff';g.font='700 32px Inter, Arial, sans-serif';g.textAlign='left';g.textBaseline='middle';g.fillText(titulo,x+30,y+33);
+  g.restore();
+}
+function qrImg(texto){
+  const q=qrcode(0,'M');q.addData(texto);q.make();
+  return cargarImg(q.createDataURL(8,0));
+}
+function ajustar(g,texto,maxW,fuente,px,min){ // achica la letra hasta que entre
+  let t=px; do{g.font=fuente.replace('{px}',t); if(g.measureText(texto).width<=maxW) break; t-=1;}while(t>min); return t;
+}
+
+/* ---------- la tarjeta completa ---------- */
+async function dibujarTarjeta(t,cv){
+  const g=cv.getContext('2d'); cv.width=CW; cv.height=CH;
+  await document.fonts.load('700 40px Inter'); await document.fonts.load('400 20px Inter');
+  g.fillStyle='#faf8f0';g.fillRect(0,0,CW,CH);
+  // ----- encabezado -----
+  const gr=g.createLinearGradient(0,0,CW,0);gr.addColorStop(0,'#085230');gr.addColorStop(.6,'#0f6a3b');gr.addColorStop(1,'#2a8a4f');
+  g.fillStyle=gr;g.fillRect(0,0,CW,190);
+  g.beginPath();g.moveTo(0,172);g.bezierCurveTo(500,200,1100,150,CW,168);g.lineTo(CW,176);g.bezierCurveTo(1100,160,500,212,0,184);g.closePath();g.fillStyle=DORADO;g.fill();
+  libro(g,40,40,100,84,'#fff');
+  g.fillStyle='rgba(255,255,255,.7)';g.fillRect(170,34,3,100);
+  g.fillStyle='#fff';g.textAlign='left';g.textBaseline='alphabetic';
+  g.font='600 36px Inter, Arial, sans-serif';g.fillText('CONGREGACIÓN NORTE GARÍN',200,72);
+  g.font='700 84px Inter, Arial, sans-serif';g.fillText('TERRITORIO '+t.num,196,150);
+  // número grande
+  rrect(g,1020,22,300,134,24);g.fillStyle=PALIDO;g.fill();
+  g.fillStyle=VERDE_OSC;g.font='700 40px Inter, Arial, sans-serif';g.textAlign='left';g.fillText('N.º',1050,104);
+  g.font='700 108px Inter, Arial, sans-serif';g.textAlign='right';g.fillText(String(t.num),1296,124);
+  // QR
+  rrect(g,1346,22,388,134,24);g.fillStyle='#fffdf8';g.fill();
+  const qr=await qrImg(BASE_QR+t.num);
+  if(qr) g.drawImage(qr,1360,32,114,114);
+  g.fillStyle=VERDE_OSC;g.font='500 22px Inter, Arial, sans-serif';g.textAlign='left';
+  ['Escaneá para','abrirlo en el','celular'].forEach((l,i)=>g.fillText(l,1494,70+i*28));
+  // ----- mapa -----
+  const MX=20,MY=205,MW=CW-40,MH=660;
+  const mapa=await dibujarMapa(t,MW,MH);
+  g.save();rrect(g,MX,MY,MW,MH,22);g.clip();g.drawImage(mapa,MX,MY);g.restore();
+  rrect(g,MX,MY,MW,MH,22);g.lineWidth=3;g.strokeStyle='#b9c4b0';g.stroke();
+  // ----- paneles -----
+  const PY=885,PH=265,PW=560,GAP=(CW-40-PW*3)/2, X1=20, X2=X1+PW+GAP, X3=X2+PW+GAP;
+  // límites
+  panel(g,X1,PY,PW,PH,'LÍMITES');
+  const lim=t.limites||{},nom={N:'Norte',E:'Este',S:'Sur',O:'Oeste'};
+  ['N','E','S','O'].forEach((k,i)=>{
+    const y=PY+62+i*50, v=(lim[k]&&lim[k]!=='—')?lim[k]:'—';
+    g.fillStyle=PALIDO;g.fillRect(X1+3,y,150,50);
+    g.strokeStyle='#cfd8c4';g.lineWidth=1.5;g.beginPath();g.moveTo(X1+3,y+50);g.lineTo(X1+PW-3,y+50);g.stroke();
+    g.fillStyle=VERDE_OSC;g.font='700 27px Inter, Arial, sans-serif';g.textAlign='left';g.textBaseline='middle';g.fillText(nom[k],X1+20,y+26);
+    g.fillStyle='#1b211c';ajustar(g,v,PW-200,'500 {px}px Inter, Arial, sans-serif',27,16);g.fillText(v,X1+170,y+26);
+  });
+  // manzanas
+  panel(g,X2,PY,PW,PH,'MANZANAS');
+  const lt=letrasUnicas(t).join(' · ')||'—';
+  g.fillStyle=VERDE_OSC;g.textAlign='center';g.textBaseline='middle';
+  ajustar(g,lt,PW-60,'700 {px}px Inter, Arial, sans-serif',76,32);g.fillText(lt,X2+PW/2,PY+62+(PH-62)/2);
+  // fechas
+  panel(g,X3,PY,PW,PH,'FECHAS');
+  g.fillStyle=VERDE_OSC;g.font='700 34px Inter, Arial, sans-serif';g.textAlign='left';g.textBaseline='alphabetic';
+  g.fillText('Asignado:',X3+30,PY+150);g.fillText('Terminado:',X3+30,PY+226);
+  g.strokeStyle=VERDE_OSC;g.lineWidth=2;
+  [150,226].forEach(dy=>{g.beginPath();g.moveTo(X3+250,PY+dy+4);g.lineTo(X3+PW-30,PY+dy+4);g.stroke();});
+  // ----- pie -----
+  g.fillStyle=gr;g.fillRect(0,1172,CW,68);
+  g.beginPath();g.moveTo(0,1172);g.bezierCurveTo(500,1156,1100,1190,CW,1166);g.lineTo(CW,1174);g.bezierCurveTo(1100,1198,500,1164,0,1180);g.closePath();g.fillStyle=DORADO;g.fill();
+  g.fillStyle='#fff';g.font='500 28px Inter, Arial, sans-serif';g.textAlign='left';g.textBaseline='middle';
+  g.fillText('Congregación Norte Garín  ·  norte-garin.netlify.app/territorios/#'+t.num,50,1214);
+  return cv;
+}
+
+/* ---------- interfaz ---------- */
+const $=id=>document.getElementById(id);
+const vista=$('vista'), estado=$('estado'), sel=$('sel');
+let generadas=[]; // {num, blob, url}
+function aBlob(cv){return new Promise(r=>cv.toBlob(r,'image/png'));}
+function bajar(blob,nombre){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nombre;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000);}
+const nombreArchivo=n=>'Territorio-'+String(n).padStart(2,'0')+'.png';
+
+async function una(){
+  const t=TERR.find(x=>x.num==sel.value); if(!t) return;
+  estado.textContent='Armando la tarjeta del territorio '+t.num+'…';
+  $('btnUna').disabled=true;
+  try{ await dibujarTarjeta(t,vista); bajar(await aBlob(vista),nombreArchivo(t.num)); estado.textContent='Listo: se descargó '+nombreArchivo(t.num)+'.'; }
+  catch(e){ estado.textContent='No se pudo armar la tarjeta: '+e.message; }
+  $('btnUna').disabled=false;
+}
+async function todas(){
+  $('btnTodas').disabled=true;$('btnZip').hidden=true;$('lista').innerHTML='';generadas=[];
+  const cv=document.createElement('canvas');
+  for(let i=0;i<TERR.length;i++){
+    const t=TERR[i]; estado.textContent='Armando tarjeta '+(i+1)+' de '+TERR.length+' (territorio '+t.num+')…';
+    try{
+      await dibujarTarjeta(t,cv); const blob=await aBlob(cv); const url=URL.createObjectURL(blob);
+      generadas.push({num:t.num,blob,url});
+      const a=document.createElement('a');a.href=url;a.download=nombreArchivo(t.num);
+      a.innerHTML='<img alt="Tarjeta del territorio '+t.num+'" src="'+url+'">Territorio '+t.num+' · descargar';
+      $('lista').appendChild(a);
+    }catch(e){ console.error(t.num,e); }
+  }
+  estado.textContent='Listo: '+generadas.length+' tarjetas. Tocá una para bajarla, o descargá todas juntas.';
+  $('btnZip').hidden=false;$('btnTodas').disabled=false;
+}
+async function zip(){
+  $('btnZip').disabled=true;estado.textContent='Armando el ZIP…';
+  const z=new JSZip(); generadas.forEach(x=>z.file(nombreArchivo(x.num),x.blob));
+  bajar(await z.generateAsync({type:'blob'}),'Tarjetas-territorios-Norte-Garin.zip');
+  estado.textContent='ZIP descargado.';$('btnZip').disabled=false;
+}
+(async function(){
+  try{
+    await cargarDatos();
+    sel.innerHTML=TERR.map(t=>'<option value="'+t.num+'">Territorio '+t.num+'</option>').join('');
+    const pedido=+(new URLSearchParams(location.search).get('n')||9); if(TERR.some(t=>t.num===pedido)) sel.value=pedido;
+    estado.textContent='Datos cargados: '+TERR.length+' territorios.';
+    await dibujarTarjeta(TERR.find(t=>t.num==sel.value),vista);
+    $('btnUna').onclick=una;$('btnTodas').onclick=todas;$('btnZip').onclick=zip;
+    sel.onchange=()=>dibujarTarjeta(TERR.find(t=>t.num==sel.value),vista);
+  }catch(e){ estado.textContent='Error al cargar los datos: '+e.message; }
+})();
+</script>
+</body>
+</html>
