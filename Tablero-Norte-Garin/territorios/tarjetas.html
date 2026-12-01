@@ -147,36 +147,33 @@ async function dibujarMapaEsri(t,W,H){
    se usa el mapa de Esri como respaldo.
    ================================================================ */
 const OVERPASS=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter'];
-let OSM=null, OSM_PROMESA=null;
-const CLAVE_OSM='ng-calles-v1';
+const CACHE_OSM={};
 function aviso(t){ try{ estado.textContent=t; }catch(e){} }
-function cargarOSM(){
-  if(OSM) return Promise.resolve(OSM);
-  if(!OSM_PROMESA) OSM_PROMESA=bajarOSM().then(o=>{OSM=o;return o;},e=>{OSM_PROMESA=null;throw e;});
-  return OSM_PROMESA;
-}
-async function bajarOSM(){
-  // copia guardada en este navegador (si cabe)
-  try{ const g=localStorage.getItem(CLAVE_OSM); if(g){ const o=JSON.parse(g); if(o&&o.calles&&o.calles.length) return o; } }catch(e){}
-  const lats=[],lngs=[]; TERR.forEach(t=>t.poly.forEach(p=>{lats.push(p[0]);lngs.push(p[1]);}));
-  const pad=0.003, S=Math.min(...lats)-pad,N=Math.max(...lats)+pad,O=Math.min(...lngs)-pad,E=Math.max(...lngs)+pad;
-  const bb=S.toFixed(5)+','+O.toFixed(5)+','+N.toFixed(5)+','+E.toFixed(5);
-  const q='[out:json][timeout:60];('+
+const espera=ms=>new Promise(r=>setTimeout(r,ms));
+// Baja solo las calles de la zona que se ve en esta tarjeta (consulta chica = rápida y estable)
+async function osmDeZona(clave,S,O,N,E){
+  if(CACHE_OSM[clave]) return CACHE_OSM[clave];
+  const ck='ng-calles-v2-'+clave;
+  try{ const g=localStorage.getItem(ck); if(g){ const o=JSON.parse(g); if(o&&o.calles) return (CACHE_OSM[clave]=o); } }catch(e){}
+  const bb=[S,O,N,E].map(v=>v.toFixed(5)).join(',');
+  const q='[out:json][timeout:25];('+
     'way["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|pedestrian)$"]('+bb+');'+
-    'way["leisure"~"^(park|garden|playground|pitch|golf_course)$"]('+bb+');'+
-    'way["landuse"~"^(grass|recreation_ground|cemetery|forest|village_green)$"]('+bb+');'+
+    'way["leisure"~"^(park|garden|playground|pitch)$"]('+bb+');'+
+    'way["landuse"~"^(grass|recreation_ground|village_green)$"]('+bb+');'+
     'way["railway"="rail"]('+bb+');'+
   ');out geom;';
   let datos=null, ultimo='sin respuesta';
-  for(let i=0;i<OVERPASS.length && !datos;i++){
-    aviso('Bajando las calles (servidor '+(i+1)+' de '+OVERPASS.length+'). Puede tardar hasta un minuto…');
-    const ctl=new AbortController(), reloj=setTimeout(()=>ctl.abort(),45000);
-    try{
-      const r=await fetch(OVERPASS[i],{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:ctl.signal});
-      if(!r.ok) throw new Error('HTTP '+r.status);
-      const j=await r.json(); if(j&&j.elements&&j.elements.length) datos=j; else throw new Error('respuesta vacía');
-    }catch(e){ ultimo=(e.name==='AbortError')?'tardó demasiado':e.message; }
-    clearTimeout(reloj);
+  for(let ronda=0; ronda<3 && !datos; ronda++){
+    for(let i=0;i<OVERPASS.length && !datos;i++){
+      const ctl=new AbortController(), reloj=setTimeout(()=>ctl.abort(),20000);
+      try{
+        const r=await fetch(OVERPASS[i],{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:ctl.signal});
+        if(!r.ok) throw new Error('el servidor '+(i+1)+' respondió '+r.status);
+        const j=await r.json(); if(j&&Array.isArray(j.elements)) datos=j; else throw new Error('respuesta vacía');
+      }catch(e){ ultimo=(e.name==='AbortError')?'el servidor '+(i+1)+' tardó demasiado':e.message; }
+      clearTimeout(reloj);
+    }
+    if(!datos) await espera(1500*(ronda+1));
   }
   if(!datos) throw new Error(ultimo);
   const calles=[],verdes=[],vias=[];
@@ -188,9 +185,9 @@ async function bajarOSM(){
     else if(tg.railway) vias.push({pts});
     else verdes.push({pts});
   });
-  const o={calles,verdes,vias};
-  try{ localStorage.setItem(CLAVE_OSM,JSON.stringify(o)); }catch(e){}
-  aviso('Calles listas ('+calles.length+').');
+  if(!calles.length) throw new Error('el mapa no trajo calles para esta zona');
+  const o={calles,verdes,vias}; CACHE_OSM[clave]=o;
+  try{ localStorage.setItem(ck,JSON.stringify(o)); }catch(e){}
   return o;
 }
 const norm=s=>(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\b(calle|avenida|av|boulevard|bv|bulevar|doctor|dr|general|gral|coronel|cnel|intendente|pasaje|pje)\b\.?/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
@@ -213,13 +210,13 @@ function decoracionMapa(g,W,H,mPorPx){
 
 async function dibujarMapa(t,W,H){
   try{ return await dibujarMapaLimpio(t,W,H); }
-  catch(e){ console.error(e); aviso('Aviso: no se pudo dibujar el mapa limpio ('+e.message+'). Se usa el mapa de respaldo.'); return dibujarMapaEsri(t,W,H); }
+  catch(e){ console.error(e); aviso('Aviso: no se pudieron bajar las calles de OpenStreetMap ('+e.message+'). Esta tarjeta usa el mapa de respaldo, que se ve peor.'); return dibujarMapaEsri(t,W,H); }
 }
 async function dibujarMapaLimpio(t,W,H){
-  let osm; try{ osm=await cargarOSM(); }catch(e){ throw new Error('no se pudieron bajar las calles: '+e.message); }
   const cv=document.createElement('canvas'); cv.width=W; cv.height=H;
   const g=cv.getContext('2d');
   const mx=lng=>lng*Math.PI/180, my=lat=>Math.log(Math.tan(Math.PI/4+lat*Math.PI/360));
+  const ilat=y=>(2*Math.atan(Math.exp(y))-Math.PI/2)*180/Math.PI, ilng=x=>x*180/Math.PI;
   const xs=t.poly.map(p=>mx(p[1])), ys=t.poly.map(p=>my(p[0]));
   const cx=(Math.min(...xs)+Math.max(...xs))/2, cy=(Math.min(...ys)+Math.max(...ys))/2;
   const dx=Math.max(...xs)-Math.min(...xs), dy=Math.max(...ys)-Math.min(...ys);
@@ -227,6 +224,9 @@ async function dibujarMapaLimpio(t,W,H){
   const px=(lat,lng)=>[W/2+(mx(lng)-cx)*s, H/2-(my(lat)-cy)*s];
   const latc=(Math.min(...t.poly.map(p=>p[0]))+Math.max(...t.poly.map(p=>p[0])))/2;
   const mPorPx=6378137*Math.cos(latc*Math.PI/180)/s;
+  const hx=W/(2*s)*1.08, hy=H/(2*s)*1.08;
+  aviso('Territorio '+t.num+': bajando las calles de la zona…');
+  const osm=await osmDeZona('t'+t.num, ilat(cy-hy), ilng(cx-hx), ilat(cy+hy), ilng(cx+hx));
   // fondo
   g.fillStyle='#efe7d3'; g.fillRect(0,0,W,H);
   const trazar=(pts,cerrar)=>{g.beginPath();pts.forEach((p,i)=>{const q=px(p[0],p[1]);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]);});if(cerrar)g.closePath();};
