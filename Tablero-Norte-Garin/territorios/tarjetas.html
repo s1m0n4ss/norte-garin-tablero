@@ -150,6 +150,25 @@ const OVERPASS=['https://overpass-api.de/api/interpreter','https://overpass.kumi
 const CACHE_OSM={};
 function aviso(t){ try{ estado.textContent=t; }catch(e){} }
 const espera=ms=>new Promise(r=>setTimeout(r,ms));
+const HW_OK=new Set(['motorway','trunk','primary','secondary','tertiary','unclassified','residential','living_street','pedestrian']);
+async function osmApi(S,O,N,E){
+  const ctl=new AbortController(), reloj=setTimeout(()=>ctl.abort(),30000);
+  try{
+    const r=await fetch('https://api.openstreetmap.org/api/0.6/map.json?bbox='+[O,S,E,N].map(v=>v.toFixed(6)).join(','),{signal:ctl.signal});
+    if(!r.ok) throw new Error('respondió '+r.status);
+    const j=await r.json(), nodos={}, els=[];
+    (j.elements||[]).forEach(x=>{ if(x.type==='node') nodos[x.id]={lat:x.lat,lon:x.lon}; });
+    (j.elements||[]).forEach(x=>{
+      if(x.type!=='way'||!x.tags) return;
+      const t=x.tags, ok=(t.highway&&HW_OK.has(t.highway))||t.railway==='rail'||/^(park|garden|playground|pitch)$/.test(t.leisure||'')||/^(grass|recreation_ground|village_green)$/.test(t.landuse||'');
+      if(!ok) return;
+      const geometry=(x.nodes||[]).map(id=>nodos[id]).filter(Boolean);
+      if(geometry.length>1) els.push({type:'way',tags:t,geometry});
+    });
+    return {elements:els};
+  }catch(e){ throw new Error(e.name==='AbortError'?'tardó demasiado':e.message); }
+  finally{ clearTimeout(reloj); }
+}
 // Baja solo las calles de la zona que se ve en esta tarjeta (consulta chica = rápida y estable)
 async function osmDeZona(clave,S,O,N,E){
   if(CACHE_OSM[clave]) return CACHE_OSM[clave];
@@ -162,20 +181,23 @@ async function osmDeZona(clave,S,O,N,E){
     'way["landuse"~"^(grass|recreation_ground|village_green)$"]('+bb+');'+
     'way["railway"="rail"]('+bb+');'+
   ');out geom;';
-  let datos=null, ultimo='sin respuesta';
-  for(let ronda=0; ronda<3 && !datos; ronda++){
+  let datos=null; const fallos=[];
+  // 1) API oficial de OpenStreetMap (acepta consultas desde el navegador y es muy estable)
+  try{ datos=await osmApi(S,O,N,E); }catch(e){ fallos.push('API de OpenStreetMap: '+e.message); }
+  // 2) Servidores Overpass, como segunda opción
+  for(let ronda=0; ronda<2 && !datos; ronda++){
     for(let i=0;i<OVERPASS.length && !datos;i++){
       const ctl=new AbortController(), reloj=setTimeout(()=>ctl.abort(),20000);
       try{
         const r=await fetch(OVERPASS[i],{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:ctl.signal});
-        if(!r.ok) throw new Error('el servidor '+(i+1)+' respondió '+r.status);
+        if(!r.ok) throw new Error('respondió '+r.status);
         const j=await r.json(); if(j&&Array.isArray(j.elements)) datos=j; else throw new Error('respuesta vacía');
-      }catch(e){ ultimo=(e.name==='AbortError')?'el servidor '+(i+1)+' tardó demasiado':e.message; }
+      }catch(e){ if(ronda===0) fallos.push('Overpass '+(i+1)+': '+((e.name==='AbortError')?'tardó demasiado':e.message)); }
       clearTimeout(reloj);
     }
-    if(!datos) await espera(1500*(ronda+1));
+    if(!datos) await espera(1500);
   }
-  if(!datos) throw new Error(ultimo);
+  if(!datos) throw new Error(fallos.join(' · '));
   const calles=[],verdes=[],vias=[];
   datos.elements.forEach(w=>{
     if(w.type!=='way'||!w.geometry) return;
