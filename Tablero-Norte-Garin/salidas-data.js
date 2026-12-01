@@ -664,7 +664,7 @@
         { h: "9:30", l: "Grupo 1 – Familia Segovia", c: "Diego Sarraute", t: "24" },
         { h: "9:30", l: "Grupo 2 – Casa Manuel Feril", c: "Lucas Dos Santos", t: "21" },
         { h: "9:30", l: "Grupo 3 – Familia Sánchez", c: "Horacio Salgado", t: "8" },
-        { h: "9:30", l: "Grupo 4 – Hermana Norma Barrera", c: "Ezequiel Kunigk", t: "37" },
+        { h: "9:30", l: "Grupo 4 – Hermana Norma Barrera", c: "Lucas Segovia", t: "37" },
         { h: "18:00", l: "Pred. Pública · Estación Garín", c: "Adolfo Gutiérrez" },
       ],
 
