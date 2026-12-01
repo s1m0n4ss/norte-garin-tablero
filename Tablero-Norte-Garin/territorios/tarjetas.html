@@ -147,36 +147,51 @@ async function dibujarMapaEsri(t,W,H){
    se usa el mapa de Esri como respaldo.
    ================================================================ */
 const OVERPASS=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter'];
-let OSM=null;
-async function cargarOSM(){
-  if(OSM) return OSM;
+let OSM=null, OSM_PROMESA=null;
+const CLAVE_OSM='ng-calles-v1';
+function aviso(t){ try{ estado.textContent=t; }catch(e){} }
+function cargarOSM(){
+  if(OSM) return Promise.resolve(OSM);
+  if(!OSM_PROMESA) OSM_PROMESA=bajarOSM().then(o=>{OSM=o;return o;},e=>{OSM_PROMESA=null;throw e;});
+  return OSM_PROMESA;
+}
+async function bajarOSM(){
+  // copia guardada en este navegador (si cabe)
+  try{ const g=localStorage.getItem(CLAVE_OSM); if(g){ const o=JSON.parse(g); if(o&&o.calles&&o.calles.length) return o; } }catch(e){}
   const lats=[],lngs=[]; TERR.forEach(t=>t.poly.forEach(p=>{lats.push(p[0]);lngs.push(p[1]);}));
-  const pad=0.004, S=Math.min(...lats)-pad,N=Math.max(...lats)+pad,O=Math.min(...lngs)-pad,E=Math.max(...lngs)+pad;
+  const pad=0.003, S=Math.min(...lats)-pad,N=Math.max(...lats)+pad,O=Math.min(...lngs)-pad,E=Math.max(...lngs)+pad;
   const bb=S.toFixed(5)+','+O.toFixed(5)+','+N.toFixed(5)+','+E.toFixed(5);
-  const q='[out:json][timeout:90];('+
+  const q='[out:json][timeout:60];('+
     'way["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|pedestrian)$"]('+bb+');'+
     'way["leisure"~"^(park|garden|playground|pitch|golf_course)$"]('+bb+');'+
     'way["landuse"~"^(grass|recreation_ground|cemetery|forest|village_green)$"]('+bb+');'+
     'way["railway"="rail"]('+bb+');'+
   ');out geom;';
-  let datos=null, ultimo='';
-  for(const url of OVERPASS){
+  let datos=null, ultimo='sin respuesta';
+  for(let i=0;i<OVERPASS.length && !datos;i++){
+    aviso('Bajando las calles (servidor '+(i+1)+' de '+OVERPASS.length+'). Puede tardar hasta un minuto…');
+    const ctl=new AbortController(), reloj=setTimeout(()=>ctl.abort(),45000);
     try{
-      const r=await fetch(url,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}});
+      const r=await fetch(OVERPASS[i],{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:ctl.signal});
       if(!r.ok) throw new Error('HTTP '+r.status);
-      datos=await r.json(); if(datos&&datos.elements&&datos.elements.length) break;
-    }catch(e){ ultimo=e.message; datos=null; }
+      const j=await r.json(); if(j&&j.elements&&j.elements.length) datos=j; else throw new Error('respuesta vacía');
+    }catch(e){ ultimo=(e.name==='AbortError')?'tardó demasiado':e.message; }
+    clearTimeout(reloj);
   }
-  if(!datos||!datos.elements||!datos.elements.length) throw new Error('No se pudieron bajar las calles ('+ultimo+')');
+  if(!datos) throw new Error(ultimo);
   const calles=[],verdes=[],vias=[];
   datos.elements.forEach(w=>{
     if(w.type!=='way'||!w.geometry) return;
-    const pts=w.geometry.map(p=>[p.lat,p.lon]), tg=w.tags||{};
+    const pts=w.geometry.filter(p=>p&&typeof p.lat==='number').map(p=>[p.lat,p.lon]), tg=w.tags||{};
+    if(pts.length<2) return;
     if(tg.highway) calles.push({pts,nombre:tg.name||'',tipo:tg.highway});
     else if(tg.railway) vias.push({pts});
     else verdes.push({pts});
   });
-  OSM={calles,verdes,vias}; return OSM;
+  const o={calles,verdes,vias};
+  try{ localStorage.setItem(CLAVE_OSM,JSON.stringify(o)); }catch(e){}
+  aviso('Calles listas ('+calles.length+').');
+  return o;
 }
 const norm=s=>(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\b(calle|avenida|av|boulevard|bv|bulevar|doctor|dr|general|gral|coronel|cnel|intendente|pasaje|pje)\b\.?/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
 const IMPORTANTES=new Set(['motorway','trunk','primary','secondary']);
@@ -197,7 +212,11 @@ function decoracionMapa(g,W,H,mPorPx){
 }
 
 async function dibujarMapa(t,W,H){
-  let osm; try{ osm=await cargarOSM(); }catch(e){ console.warn(e.message); estado.textContent='Aviso: no se pudieron bajar las calles limpias ('+e.message+'). Se usa el mapa de respaldo.'; return dibujarMapaEsri(t,W,H); }
+  try{ return await dibujarMapaLimpio(t,W,H); }
+  catch(e){ console.error(e); aviso('Aviso: no se pudo dibujar el mapa limpio ('+e.message+'). Se usa el mapa de respaldo.'); return dibujarMapaEsri(t,W,H); }
+}
+async function dibujarMapaLimpio(t,W,H){
+  let osm; try{ osm=await cargarOSM(); }catch(e){ throw new Error('no se pudieron bajar las calles: '+e.message); }
   const cv=document.createElement('canvas'); cv.width=W; cv.height=H;
   const g=cv.getContext('2d');
   const mx=lng=>lng*Math.PI/180, my=lat=>Math.log(Math.tan(Math.PI/4+lat*Math.PI/360));
@@ -397,9 +416,13 @@ async function zip(){
     sel.innerHTML=TERR.map(t=>'<option value="'+t.num+'">Territorio '+t.num+'</option>').join('');
     const pedido=+(new URLSearchParams(location.search).get('n')||9); if(TERR.some(t=>t.num===pedido)) sel.value=pedido;
     estado.textContent='Datos cargados: '+TERR.length+' territorios.';
-    await dibujarTarjeta(TERR.find(t=>t.num==sel.value),vista);
+    const botones=[$('btnUna'),$('btnTodas')]; botones.forEach(b=>b.disabled=true);
     $('btnUna').onclick=una;$('btnTodas').onclick=todas;$('btnZip').onclick=zip;
-    sel.onchange=()=>dibujarTarjeta(TERR.find(t=>t.num==sel.value),vista);
+    const ver=async()=>{ try{ await dibujarTarjeta(TERR.find(t=>t.num==sel.value),vista); }catch(e){ console.error(e); aviso('No se pudo armar la tarjeta: '+e.message); } };
+    sel.onchange=ver;
+    await ver();
+    botones.forEach(b=>b.disabled=false);
+    if(!/Aviso|No se pudo/.test(estado.textContent)) estado.textContent='Listo. Elegí un territorio o generá todos.';
   }catch(e){ estado.textContent='Error al cargar los datos: '+e.message; }
 })();
 </script>
