@@ -327,8 +327,8 @@
   }
   /* ===== Tarjeta para imprimir ===== */
   #tarjeta{display:none}
+  @page{size:A4 landscape;margin:10mm}   /* fuera de @media: dentro, Chrome lo ignora */
   @media print{
-    @page{size:A4 landscape;margin:10mm}
     html,body{height:auto!important;overflow:visible!important;background:#fff!important}
     body.imprimiendo > *:not(#tarjeta){display:none!important}
     body.imprimiendo #tarjeta{display:block!important;color:#000;font-family:'Inter',Arial,sans-serif}
@@ -2077,7 +2077,12 @@ function svgCapaTarjeta(t,W,H,pf){
     return true; };
   const choca=(c,lista)=>lista.some(o=>cruzan(c,o));
   const fuera=c=>esq(c).some(p=>p[0]<4||p[0]>W-4||p[1]<4||p[1]>H-4);
-  const texto=(txt,x,y,g,fs)=>'<text transform="translate('+r(x)+' '+r(y)+') rotate('+r(g)+')" text-anchor="middle" dominant-baseline="central" font-family="Inter, Arial, sans-serif" font-size="'+fs+'" font-weight="700" fill="#111" stroke="#fff" stroke-width="8" stroke-linejoin="round" paint-order="stroke">'+escHtml(txt)+'</text>';
+  // un nombre largo se parte en dos renglones (queda más angosto y entra entre las calles)
+  const partir=txt=>{ const p=txt.split(' '); if(txt.length<=14||p.length<3) return [txt]; let mejor=[txt],mm=1e9;
+    for(let i=1;i<p.length;i++){ const a=p.slice(0,i).join(' '), b=p.slice(i).join(' '), m=Math.max(a.length,b.length); if(m<mm){ mm=m; mejor=[a,b]; } } return mejor; };
+  const texto=(txt,x,y,g,fs)=>{ const ls=partir(txt);
+    const cuerpo=ls.length===1?escHtml(txt):ls.map((l,i)=>'<tspan x="0" dy="'+(i===0?'-0.6em':'1.2em')+'">'+escHtml(l)+'</tspan>').join('');
+    return '<text transform="translate('+r(x)+' '+r(y)+') rotate('+r(g)+')" text-anchor="middle" dominant-baseline="central" font-family="Inter, Arial, sans-serif" font-size="'+fs+'" font-weight="700" fill="#111" stroke="#fff" stroke-width="8" stroke-linejoin="round" paint-order="stroke">'+cuerpo+'</text>'; };
   const ocupado=Q.map(q=>({x:q[0],y:q[1],w:70,h:70,g:0}));   // las letras de manzana no se tapan
   // 1) límites: banda sobre el lado del territorio y el nombre grande, afuera y paralelo al lado
   let gl='';
@@ -2091,8 +2096,8 @@ function svgCapaTarjeta(t,W,H,pf){
   // 2) calles de adentro: banda y nombre sobre la calle, en un lugar que no choque con nada
   let gi='';
   inter.slice().sort((p,q)=>Math.hypot(q.b[0]-q.a[0],q.b[1]-q.a[1])-Math.hypot(p.b[0]-p.a[0],p.b[1]-p.a[1])).forEach(c=>{
-    const g=angDe(c.a,c.b), w=anch(c.nombre,FS); let lab='';
-    const pos=f=>{ const x=c.a[0]+(c.b[0]-c.a[0])*f, y=c.a[1]+(c.b[1]-c.a[1])*f; return [x,y,caja(x,y,w,FS,g)]; };
+    const g=angDe(c.a,c.b), ls=partir(c.nombre), w=Math.max(...ls.map(l=>anch(l,FS))), hT=FS*(ls.length===1?1:2.3); let lab='';
+    const pos=f=>{ const x=c.a[0]+(c.b[0]-c.a[0])*f, y=c.a[1]+(c.b[1]-c.a[1])*f; return [x,y,caja(x,y,w,hT,g)]; };
     for(const f of [0.5,0.27,0.73,0.15,0.85,0.38,0.62,0.05,0.95]){
       const [x,y,cj]=pos(f); if(choca(cj,ocupado)||fuera(cj)) continue;
       ocupado.push(cj); lab=texto(c.nombre,x,y,g,FS); break;
@@ -2105,6 +2110,33 @@ function svgCapaTarjeta(t,W,H,pf){
   o+='<g id="manzanas">'+Q.map((q,i)=>'<g id="manzana-'+escHtml(lt[i].letra)+'"><circle cx="'+r(q[0])+'" cy="'+r(q[1])+'" r="30" fill="#5b21b6" stroke="#fff" stroke-width="5"/>'+
     '<text x="'+r(q[0])+'" y="'+r(q[1])+'" text-anchor="middle" dominant-baseline="central" font-family="Inter, Arial, sans-serif" font-size="34" font-weight="700" fill="#fff">'+escHtml(lt[i].letra)+'</text></g>').join('')+'</g>';
   return '<svg class="tj-capa" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'">'+o+'</svg>';
+}
+
+
+// Borra los textos chicos que trae el mapa de Esri (números de casas, carteles): detecta los píxeles
+// oscuros (las letras), los agranda un poco para llevarse el borde blanco y los rellena con el color de alrededor.
+function limpiarTextoMapa(ctx,W,H){
+  const id=ctx.getImageData(0,0,W,H), d=id.data, n=W*H;
+  let m=new Uint8Array(n);
+  for(let i=0;i<n;i++){ const k=i*4; if(0.299*d[k]+0.587*d[k+1]+0.114*d[k+2]<165) m[i]=1; }
+  const R=4, h=new Uint8Array(n), v=new Uint8Array(n);
+  for(let y=0;y<H;y++){ const o=y*W; let c=0; for(let x=-R;x<W;x++){ if(x+R<W) c+=m[o+x+R]; if(x-R-1>=0) c-=m[o+x-R-1]; if(x>=0&&c>0) h[o+x]=1; } }
+  for(let x=0;x<W;x++){ let c=0; for(let y=-R;y<H;y++){ if(y+R<H) c+=h[(y+R)*W+x]; if(y-R-1>=0) c-=h[(y-R-1)*W+x]; if(y>=0&&c>0) v[y*W+x]=1; } }
+  m=v;
+  let pend=[]; for(let i=0;i<n;i++) if(m[i]) pend.push(i);
+  const conocido=new Uint8Array(n); for(let i=0;i<n;i++) conocido[i]=m[i]?0:1;
+  for(let it=0; it<40 && pend.length; it++){
+    const nuevos=[], resto=[];
+    for(const i of pend){
+      const x=i%W, y=(i-x)/W; let r=0,g=0,b=0,c=0;
+      for(let dy=-2;dy<=2;dy++){ const yy=y+dy; if(yy<0||yy>=H) continue;
+        for(let dx=-2;dx<=2;dx++){ const xx=x+dx; if(xx<0||xx>=W) continue; const j=yy*W+xx;
+          if(conocido[j]){ const k=j*4; r+=d[k]; g+=d[k+1]; b+=d[k+2]; c++; } } }
+      if(c>=3){ const k=i*4; d[k]=r/c; d[k+1]=g/c; d[k+2]=b/c; d[k+3]=255; nuevos.push(i); } else resto.push(i);
+    }
+    nuevos.forEach(i=>conocido[i]=1); pend=resto;
+  }
+  ctx.putImageData(id,0,0);
 }
 
 /* ================================================================
@@ -2129,22 +2161,30 @@ async function dibujarMapaTarjeta(t,W,H,meta){
   const cen=CRS.latLngToPoint(b.getCenter(),z), o=L.point(cen.x-Wl/2,cen.y-Hl/2);
   const px=ll=>{ const p=CRS.latLngToPoint(L.latLng(ll[0],ll[1]),z); return [p.x-o.x,p.y-o.y]; };
   const vec=!!INTERNAS[t.num]; // con calles de adentro cargadas, el territorio y las letras van como capa vectorial
-  async function capa(url){
+  async function capa(url,ctx){
+    ctx=ctx||g;
     const x0=Math.floor(o.x/256), x1=Math.floor((o.x+Wl)/256), y0=Math.floor(o.y/256), y1=Math.floor((o.y+Hl)/256), tareas=[];
     for(let x=x0;x<=x1;x++) for(let y=y0;y<=y1;y++){
-      tareas.push(cargarImg(L.Util.template(url,{z:z,x:x,y:y})).then(im=>{ if(im) g.drawImage(im,x*256-o.x,y*256-o.y); }));
+      tareas.push(cargarImg(L.Util.template(url,{z:z,x:x,y:y})).then(im=>{ if(im) ctx.drawImage(im,x*256-o.x,y*256-o.y); }));
     }
     await Promise.all(tareas);
   }
   const linea=(pts,cerrar)=>{ g.beginPath(); pts.forEach((p,i)=>{ const q=px(p); i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]); }); if(cerrar) g.closePath(); };
-  await capa(capaCalles._url);
+  if(vec){
+    // mapa de calles sin los textos chicos de Esri: los nombres que importan los escribimos nosotros
+    const bc=document.createElement('canvas'); bc.width=Math.round(Wl); bc.height=Math.round(Hl);
+    const bg=bc.getContext('2d',{willReadFrequently:true}); bg.fillStyle='#f2efe9'; bg.fillRect(0,0,bc.width,bc.height);
+    await capa(capaCalles._url,bg);
+    try{ limpiarTextoMapa(bg,bc.width,bc.height); }catch(e){ console.error(e); }
+    g.save(); g.setTransform(1,0,0,1,0,0); g.drawImage(bc,0,0,W,H); g.restore();
+  } else await capa(capaCalles._url);
   // territorios vecinos: borde gris fino, para ubicarse
   ordenados.forEach(v=>{ if(v===t) return; linea(v.poly,true); g.strokeStyle='rgba(60,60,60,.85)'; g.lineWidth=3/s; g.setLineDash([12/s,8/s]); g.stroke(); g.setLineDash([]); });
   // calles clave (debajo del borde del territorio)
   (typeof CALLES!=='undefined'?CALLES:[]).forEach(c=>{ linea(c.linea,false); g.strokeStyle='rgba(217,162,27,.85)'; g.lineWidth=10/s; g.lineCap='round'; g.stroke(); });
   // el territorio: relleno suave + borde fuerte
   if(!vec){ linea(t.poly,true); g.fillStyle=colorTerr(t.num)+'55'; g.fill(); g.strokeStyle='#111'; g.lineWidth=7/s; g.lineJoin='round'; g.stroke(); }
-  await capa(capaNombres._url); // nombres de calles por encima
+  if(!vec) await capa(capaNombres._url); // nombres de calles por encima (con capa vectorial van los nuestros)
   // letras de manzana (si hay capa vectorial, van en ella)
   if(!vec) LETRAS_DATA.filter(l=>puntoEnPolo(l.lat,l.lng,t.poly)).forEach(l=>{
     const q=px([l.lat,l.lng]); g.beginPath(); g.arc(q[0],q[1],30/s,0,Math.PI*2); g.fillStyle='#5b21b6'; g.fill(); g.lineWidth=5/s; g.strokeStyle='#fff'; g.stroke();
