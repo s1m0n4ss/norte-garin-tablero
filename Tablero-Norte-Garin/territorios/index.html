@@ -340,7 +340,13 @@
     .tj-qr{margin-left:auto;display:flex;align-items:center;gap:3mm;font-size:9pt;max-width:55mm}
     .tj-qr img{width:24mm;height:24mm}
     .tj-mapa{display:block;width:100%;height:auto;border:.4mm solid #000;border-radius:2mm}
+    .tj-mapawrap{position:relative;border:.4mm solid #000;border-radius:2mm;overflow:hidden;line-height:0}
+    .tj-mapawrap .tj-mapa{border:0;border-radius:0}
+    .tj-capa{position:absolute;left:0;top:0;width:100%;height:100%}
+    .tj-int{font-size:11pt;margin:0 0 2.5mm;line-height:1.3}
+    .tj-int b{display:block;font-weight:600}
     .tj-pie{display:grid;grid-template-columns:1fr 1fr;gap:8mm;margin-top:4mm}
+    .tj-pie3{grid-template-columns:1fr 1fr 1fr}
     .tj-pie h2{font-size:12pt;font-weight:700;margin:0 0 1.5mm}
     .tj-pie table{border-collapse:collapse;width:100%;font-size:11pt}
     .tj-pie th{text-align:left;width:22mm;padding:1mm 2mm 1mm 0;font-weight:600;vertical-align:top}
@@ -1983,6 +1989,81 @@ async function guardarSinSenal(){
 document.getElementById('btnOffline').addEventListener('click',guardarSinSenal);
 (function(){ const f=leerPref('territorios-offline',null); if(f){ const d=new Date(f); document.getElementById('offTxt').textContent='Ya guardaste el mapa el '+d.toLocaleDateString('es-AR',{day:'numeric',month:'long'})+'. Podés volver a guardarlo para actualizarlo.'; } })();
 
+/* ---------- CALLES DE ADENTRO (entrecalles) ----------
+   Se mantienen a mano, como PLAZAS. Cada lista va en orden:
+   NS = calles que van de norte a sur, entre el límite Oeste y el Este (de Oeste a Este)
+   EO = calles que van de este a oeste, entre el límite Norte y el Sur (de Norte a Sur) */
+const INTERNAS={
+  9:{ NS:['Lavalle','San Martín'], EO:[] }
+};
+// Asigna a cada límite (N, E, S, O) la arista del polígono que mejor le corresponde. P: puntos en pantalla (y hacia abajo).
+function ladosLimites(P){
+  const n=P.length, c=[P.reduce((a,p)=>a+p[0],0)/n, P.reduce((a,p)=>a+p[1],0)/n];
+  const dirs={N:[0,-1],E:[1,0],S:[0,1],O:[-1,0]}, pares=[];
+  for(let i=0;i<n;i++){
+    const a=P[i], b=P[(i+1)%n], ex=b[0]-a[0], ey=b[1]-a[1], L=Math.hypot(ex,ey); if(L<1) continue;
+    let nx=ey/L, ny=-ex/L; const mx=(a[0]+b[0])/2, my=(a[1]+b[1])/2;
+    if((mx-c[0])*nx+(my-c[1])*ny<0){ nx=-nx; ny=-ny; }
+    for(const k of ['N','E','S','O']){ const cos=nx*dirs[k][0]+ny*dirs[k][1]; if(cos>=0.2) pares.push({k,i,sc:L*cos}); }
+  }
+  pares.sort((p,q)=>q.sc-p.sc);
+  const res={}, usadas=new Set();
+  pares.forEach(p=>{ if(res[p.k]!==undefined||usadas.has(p.i)) return; res[p.k]=p.i; usadas.add(p.i); });
+  return res;
+}
+// Calcula los tramos de las calles de adentro. Devuelve [{nombre, a:[x,y], b:[x,y], sentido}]
+function callesInternasGeo(P,puntosManzana,def){
+  const lados=ladosLimites(P); if(['N','E','S','O'].some(k=>lados[k]===undefined)) return [];
+  const mid=i=>{ const a=P[i], b=P[(i+1)%P.length]; return [(a[0]+b[0])/2,(a[1]+b[1])/2]; };
+  const mN=mid(lados.N), mS=mid(lados.S), mE=mid(lados.E), mO=mid(lados.O);
+  const unit=(a,b)=>{ const d=Math.hypot(b[0]-a[0],b[1]-a[1])||1; return [(b[0]-a[0])/d,(b[1]-a[1])/d]; };
+  function tramos(nombres,desde,hacia,ejeUnit,ejeOrigen){
+    if(!nombres||!nombres.length) return [];
+    // posición de cada manzana a lo largo del eje; se agrupan en columnas
+    const v=puntosManzana.map(q=>(q[0]-ejeOrigen[0])*ejeUnit[0]+(q[1]-ejeOrigen[1])*ejeUnit[1]).sort((a,b)=>a-b);
+    if(v.length<2) return [];
+    const rango=v[v.length-1]-v[0], cols=[[v[0]]];
+    for(let i=1;i<v.length;i++){ if(rango>80 && v[i]-v[i-1]>rango*0.25) cols.push([v[i]]); else cols[cols.length-1].push(v[i]); }
+    const cen=cols.map(c=>c.reduce((a,b)=>a+b,0)/c.length);
+    if(cen.length-1!==nombres.length){ console.warn('Calles de adentro: hay '+(cen.length-1)+' entrecalles y se cargaron '+nombres.length+'; no se dibujan.'); return []; }
+    // dirección de la calle = perpendicular al eje
+    const dir=[-ejeUnit[1],ejeUnit[0]];
+    return nombres.map((nombre,i)=>{
+      const pos=(cen[i]+cen[i+1])/2, m=[ejeOrigen[0]+ejeUnit[0]*pos, ejeOrigen[1]+ejeUnit[1]*pos];
+      // cortar la calle con el polígono: se queda con el tramo de adentro
+      let tmin=Infinity,tmax=-Infinity;
+      for(let k=0;k<P.length;k++){
+        const a=P[k], b=P[(k+1)%P.length], ex=b[0]-a[0], ey=b[1]-a[1];
+        const den=dir[0]*ey-dir[1]*ex; if(Math.abs(den)<1e-9) continue;
+        const t=((a[0]-m[0])*ey-(a[1]-m[1])*ex)/den, u=((a[0]-m[0])*dir[1]-(a[1]-m[1])*dir[0])/den;
+        if(u>=-1e-6&&u<=1+1e-6){ tmin=Math.min(tmin,t); tmax=Math.max(tmax,t); }
+      }
+      if(!isFinite(tmin)||tmax-tmin<10) return null;
+      return {nombre, a:[m[0]+dir[0]*tmin,m[1]+dir[1]*tmin], b:[m[0]+dir[0]*tmax,m[1]+dir[1]*tmax]};
+    }).filter(Boolean);
+  }
+  const ns=tramos(def.NS,'O','E',unit(mO,mE),mO).map(x=>Object.assign(x,{sentido:'NS'}));
+  const eo=tramos(def.EO,'N','S',unit(mN,mS),mN).map(x=>Object.assign(x,{sentido:'EO'}));
+  return ns.concat(eo);
+}
+
+// Capa vectorial de la tarjeta (territorio, calles de adentro y letras de manzana): queda como
+// dibujo y texto real dentro del PDF, para poder editarla en un editor de imágenes.
+function svgCapaTarjeta(t,W,H,pf){
+  const P=t.poly.map(pf), lt=LETRAS_DATA.filter(l=>puntoEnPolo(l.lat,l.lng,t.poly)), Q=lt.map(l=>pf([l.lat,l.lng]));
+  const tr=callesInternasGeo(P,Q,INTERNAS[t.num]||{}), r=n=>Math.round(n*10)/10;
+  let o='<g id="territorio-'+t.num+'"><polygon points="'+P.map(p=>r(p[0])+','+r(p[1])).join(' ')+'" fill="'+colorTerr(t.num)+'" fill-opacity=".33" stroke="#111" stroke-width="7" stroke-linejoin="round"/></g>';
+  o+='<g id="calles-internas">'+tr.map(c=>{
+    let ang=Math.atan2(c.b[1]-c.a[1],c.b[0]-c.a[0])*180/Math.PI; if(ang>90) ang-=180; if(ang<=-90) ang+=180;
+    const mx=(c.a[0]+c.b[0])/2, my=(c.a[1]+c.b[1])/2;
+    return '<g id="calle-'+escHtml(c.nombre)+'"><line x1="'+r(c.a[0])+'" y1="'+r(c.a[1])+'" x2="'+r(c.b[0])+'" y2="'+r(c.b[1])+'" stroke="#ea580c" stroke-opacity=".55" stroke-width="16" stroke-linecap="round"/>'+
+      '<text transform="translate('+r(mx)+' '+r(my)+') rotate('+r(ang)+')" text-anchor="middle" dominant-baseline="central" font-family="Inter, Arial, sans-serif" font-size="30" font-weight="700" fill="#111" stroke="#fff" stroke-width="7" stroke-linejoin="round" paint-order="stroke">'+escHtml(c.nombre)+'</text></g>';
+  }).join('')+'</g>';
+  o+='<g id="manzanas">'+Q.map((q,i)=>'<g id="manzana-'+escHtml(lt[i].letra)+'"><circle cx="'+r(q[0])+'" cy="'+r(q[1])+'" r="30" fill="#5b21b6" stroke="#fff" stroke-width="5"/>'+
+    '<text x="'+r(q[0])+'" y="'+r(q[1])+'" text-anchor="middle" dominant-baseline="central" font-family="Inter, Arial, sans-serif" font-size="34" font-weight="700" fill="#fff">'+escHtml(lt[i].letra)+'</text></g>').join('')+'</g>';
+  return '<svg class="tj-capa" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'">'+o+'</svg>';
+}
+
 /* ================================================================
    TARJETA DEL TERRITORIO PARA IMPRIMIR (o guardar como PDF)
    Arma una imagen del mapa del territorio con las imágenes de Esri,
@@ -1990,7 +2071,7 @@ document.getElementById('btnOffline').addEventListener('click',guardarSinSenal);
    ================================================================ */
 const CRS=L.CRS.EPSG3857;
 function cargarImg(src){ return new Promise(res=>{ const i=new Image(); i.crossOrigin='anonymous'; i.onload=()=>res(i); i.onerror=()=>res(null); i.src=src; }); }
-async function dibujarMapaTarjeta(t,W,H){
+async function dibujarMapaTarjeta(t,W,H,meta){
   const cv=document.createElement('canvas'); cv.width=W; cv.height=H;
   const g=cv.getContext('2d'); g.fillStyle='#f2efe9'; g.fillRect(0,0,W,H);
   const b=L.polygon(t.poly).getBounds().pad(0.12);
@@ -2004,6 +2085,7 @@ async function dibujarMapaTarjeta(t,W,H){
   g.setTransform(s,0,0,s,0,0);
   const cen=CRS.latLngToPoint(b.getCenter(),z), o=L.point(cen.x-Wl/2,cen.y-Hl/2);
   const px=ll=>{ const p=CRS.latLngToPoint(L.latLng(ll[0],ll[1]),z); return [p.x-o.x,p.y-o.y]; };
+  const vec=!!INTERNAS[t.num]; // con calles de adentro cargadas, el territorio y las letras van como capa vectorial
   async function capa(url){
     const x0=Math.floor(o.x/256), x1=Math.floor((o.x+Wl)/256), y0=Math.floor(o.y/256), y1=Math.floor((o.y+Hl)/256), tareas=[];
     for(let x=x0;x<=x1;x++) for(let y=y0;y<=y1;y++){
@@ -2018,10 +2100,10 @@ async function dibujarMapaTarjeta(t,W,H){
   // calles clave (debajo del borde del territorio)
   (typeof CALLES!=='undefined'?CALLES:[]).forEach(c=>{ linea(c.linea,false); g.strokeStyle='rgba(217,162,27,.85)'; g.lineWidth=10/s; g.lineCap='round'; g.stroke(); });
   // el territorio: relleno suave + borde fuerte
-  linea(t.poly,true); g.fillStyle=colorTerr(t.num)+'55'; g.fill(); g.strokeStyle='#111'; g.lineWidth=7/s; g.lineJoin='round'; g.stroke();
+  if(!vec){ linea(t.poly,true); g.fillStyle=colorTerr(t.num)+'55'; g.fill(); g.strokeStyle='#111'; g.lineWidth=7/s; g.lineJoin='round'; g.stroke(); }
   await capa(capaNombres._url); // nombres de calles por encima
-  // letras de manzana
-  LETRAS_DATA.filter(l=>puntoEnPolo(l.lat,l.lng,t.poly)).forEach(l=>{
+  // letras de manzana (si hay capa vectorial, van en ella)
+  if(!vec) LETRAS_DATA.filter(l=>puntoEnPolo(l.lat,l.lng,t.poly)).forEach(l=>{
     const q=px([l.lat,l.lng]); g.beginPath(); g.arc(q[0],q[1],30/s,0,Math.PI*2); g.fillStyle='#5b21b6'; g.fill(); g.lineWidth=5/s; g.strokeStyle='#fff'; g.stroke();
     g.fillStyle='#fff'; g.font='bold '+Math.round(34/s)+'px Inter, Arial, sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(l.letra,q[0],q[1]+1/s);
   });
@@ -2030,6 +2112,7 @@ async function dibujarMapaTarjeta(t,W,H){
   g.save(); g.translate(W-60,70); g.fillStyle='rgba(255,255,255,.9)'; g.beginPath(); g.arc(0,0,42,0,Math.PI*2); g.fill();
   g.fillStyle='#b91c1c'; g.beginPath(); g.moveTo(0,-30); g.lineTo(14,8); g.lineTo(0,0); g.lineTo(-14,8); g.closePath(); g.fill();
   g.fillStyle='#111'; g.font='bold 24px Inter, Arial, sans-serif'; g.textAlign='center'; g.fillText('N',0,30); g.restore();
+  if(vec&&meta){ try{ meta.svg=svgCapaTarjeta(t,W,H,ll=>{ const q=px(ll); return [q[0]*s,q[1]*s]; }); }catch(e){ console.error(e); } }
   try{ return cv.toDataURL('image/jpeg',0.9); }catch(e){ return null; }
 }
 function cargarScript(src){ return new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=src; s.onload=res; s.onerror=rej; document.head.appendChild(s); }); }
@@ -2044,9 +2127,16 @@ async function imprimirTarjeta(){
   const t=current, btn=document.getElementById('btnTarjeta'), txtBtn=btn.lastChild;
   btn.disabled=true; txtBtn.textContent='Armando…';
   const url=location.origin+location.pathname+'#'+t.num;
-  const [img,qr]=await Promise.all([dibujarMapaTarjeta(t,2000,830),qrDataUrl(url)]);
+  const meta={};
+  const [img,qr]=await Promise.all([dibujarMapaTarjeta(t,2000,830,meta),qrDataUrl(url)]);
   const lim=t.limites||{}, nombres={N:'Norte',E:'Este',S:'Sur',O:'Oeste'};
   const lt=letrasDe(t);
+  const ent=INTERNAS[t.num]; let colInternas='';
+  if(ent){
+    const fila=(a,b,lista)=>lista&&lista.length?'<p class="tj-int"><b>Entre '+escHtml(a)+' y '+escHtml(b)+'</b>'+lista.map(escHtml).join(' · ')+'</p>':'';
+    const txt=fila(lim.O||'Oeste',lim.E||'Este',ent.NS)+fila(lim.N||'Norte',lim.S||'Sur',ent.EO);
+    if(txt) colInternas='<div><h2>Calles de adentro</h2>'+txt+'</div>';
+  }
   const hoy=new Date().toLocaleDateString('es-AR',{day:'numeric',month:'long',year:'numeric'});
   let box=document.getElementById('tarjeta');
   if(!box){ box=document.createElement('div'); box.id='tarjeta'; document.body.appendChild(box); }
@@ -2054,8 +2144,8 @@ async function imprimirTarjeta(){
     '<div class="tj-cab"><div class="tj-num" style="background:'+colorTerr(t.num)+'">'+t.num+'</div>'+
       '<div class="tj-tit"><h1>Territorio '+t.num+'</h1><p>Congregación Norte Garín</p></div>'+
       (qr?'<div class="tj-qr"><img src="'+qr+'" alt=""><span>Escaneá para abrirlo en el celular</span></div>':'')+'</div>'+
-    (img?'<img class="tj-mapa" src="'+img+'" alt="Mapa del territorio '+t.num+'">':'<p class="tj-aviso">No se pudo armar la imagen del mapa (¿hay señal?).</p>')+
-    '<div class="tj-pie"><div><h2>Límites</h2><table>'+['N','E','S','O'].map(k=>'<tr><th>'+nombres[k]+'</th><td>'+escHtml(lim[k]&&lim[k]!=='—'?lim[k]:'—')+'</td></tr>').join('')+'</table></div>'+
+    (img?'<div class="tj-mapawrap"><img class="tj-mapa" src="'+img+'" alt="Mapa del territorio '+t.num+'">'+(meta.svg||'')+'</div>':'<p class="tj-aviso">No se pudo armar la imagen del mapa (¿hay señal?).</p>')+
+    '<div class="tj-pie'+(colInternas?' tj-pie3':'')+'"><div><h2>Límites</h2><table>'+['N','E','S','O'].map(k=>'<tr><th>'+nombres[k]+'</th><td>'+escHtml(lim[k]&&lim[k]!=='—'?lim[k]:'—')+'</td></tr>').join('')+'</table></div>'+colInternas+
       '<div><h2>Manzanas</h2><p class="tj-mz">'+(lt.length?lt.map(escHtml).join(' · '):'—')+'</p>'+
       '<h2>Fechas</h2><table class="tj-fechas"><tr><th>Asignado</th><td></td></tr><tr><th>Terminado</th><td></td></tr></table></div></div>'+
     '<p class="tj-impreso">Impreso el '+hoy+' · norte-garin.netlify.app/territorios/#'+t.num+'</p>';
