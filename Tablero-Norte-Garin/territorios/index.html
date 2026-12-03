@@ -1994,7 +1994,7 @@ document.getElementById('btnOffline').addEventListener('click',guardarSinSenal);
    NS = calles que van de norte a sur, entre el límite Oeste y el Este (de Oeste a Este)
    EO = calles que van de este a oeste, entre el límite Norte y el Sur (de Norte a Sur) */
 const INTERNAS={
-  9:{ NS:['Lavalle','San Martín'], EO:[] }
+  9:{ NS:['Lavalle','San Martín'], EO:['Juan Manuel de Rosas'] }
 };
 // Asigna a cada límite (N, E, S, O) la arista del polígono que mejor le corresponde. P: puntos en pantalla (y hacia abajo).
 function ladosLimites(P){
@@ -2010,6 +2010,18 @@ function ladosLimites(P){
   const res={}, usadas=new Set();
   pares.forEach(p=>{ if(res[p.k]!==undefined||usadas.has(p.i)) return; res[p.k]=p.i; usadas.add(p.i); });
   return res;
+}
+// Tramos de los cuatro límites (Norte, Este, Sur, Oeste): cada uno sobre su lado del polígono
+function callesLimiteGeo(P,limites){
+  const lados=ladosLimites(P), n=P.length, c=[P.reduce((a,p)=>a+p[0],0)/n, P.reduce((a,p)=>a+p[1],0)/n], out=[];
+  [['N','Norte'],['E','Este'],['S','Sur'],['O','Oeste']].forEach(([k])=>{
+    const nombre=limites&&limites[k]; if(!nombre||nombre==='—'||lados[k]===undefined) return;
+    const a=P[lados[k]], b=P[(lados[k]+1)%n], ex=b[0]-a[0], ey=b[1]-a[1], L=Math.hypot(ex,ey)||1;
+    let nx=ey/L, ny=-ex/L; const mx=(a[0]+b[0])/2, my=(a[1]+b[1])/2;
+    if((mx-c[0])*nx+(my-c[1])*ny<0){ nx=-nx; ny=-ny; }
+    out.push({k,nombre,a,b,mx,my,nx,ny,L});
+  });
+  return out;
 }
 // Calcula los tramos de las calles de adentro. Devuelve [{nombre, a:[x,y], b:[x,y], sentido}]
 function callesInternasGeo(P,puntosManzana,def){
@@ -2051,14 +2063,45 @@ function callesInternasGeo(P,puntosManzana,def){
 // dibujo y texto real dentro del PDF, para poder editarla en un editor de imágenes.
 function svgCapaTarjeta(t,W,H,pf){
   const P=t.poly.map(pf), lt=LETRAS_DATA.filter(l=>puntoEnPolo(l.lat,l.lng,t.poly)), Q=lt.map(l=>pf([l.lat,l.lng]));
-  const tr=callesInternasGeo(P,Q,INTERNAS[t.num]||{}), r=n=>Math.round(n*10)/10;
-  let o='<g id="territorio-'+t.num+'"><polygon points="'+P.map(p=>r(p[0])+','+r(p[1])).join(' ')+'" fill="'+colorTerr(t.num)+'" fill-opacity=".33" stroke="#111" stroke-width="7" stroke-linejoin="round"/></g>';
-  o+='<g id="calles-internas">'+tr.map(c=>{
-    let ang=Math.atan2(c.b[1]-c.a[1],c.b[0]-c.a[0])*180/Math.PI; if(ang>90) ang-=180; if(ang<=-90) ang+=180;
-    const mx=(c.a[0]+c.b[0])/2, my=(c.a[1]+c.b[1])/2;
-    return '<g id="calle-'+escHtml(c.nombre)+'"><line x1="'+r(c.a[0])+'" y1="'+r(c.a[1])+'" x2="'+r(c.b[0])+'" y2="'+r(c.b[1])+'" stroke="#ea580c" stroke-opacity=".55" stroke-width="16" stroke-linecap="round"/>'+
-      '<text transform="translate('+r(mx)+' '+r(my)+') rotate('+r(ang)+')" text-anchor="middle" dominant-baseline="central" font-family="Inter, Arial, sans-serif" font-size="30" font-weight="700" fill="#111" stroke="#fff" stroke-width="7" stroke-linejoin="round" paint-order="stroke">'+escHtml(c.nombre)+'</text></g>';
-  }).join('')+'</g>';
+  const def=INTERNAS[t.num]||{}, inter=callesInternasGeo(P,Q,def), lim=callesLimiteGeo(P,t.limites||{});
+  const r=n=>Math.round(n*10)/10, FS=30, anch=(txt,fs)=>txt.length*fs*0.6;
+  const angDe=(a,b)=>{ let g=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI; if(g>90) g-=180; if(g<=-90) g+=180; return g; };
+  // cajas giradas (el texto sigue la dirección de la calle): se comparan de verdad, no por su recuadro
+  const caja=(x,y,w,h,g)=>({x,y,w:w+16,h:h+12,g});
+  const esq=b=>{ const q=b.g*Math.PI/180, c=Math.cos(q), s=Math.sin(q), a=b.w/2, d=b.h/2;
+    return [[b.x+c*a-s*d,b.y+s*a+c*d],[b.x-c*a-s*d,b.y-s*a+c*d],[b.x-c*a+s*d,b.y-s*a-c*d],[b.x+c*a+s*d,b.y+s*a-c*d]]; };
+  const cruzan=(A,B)=>{ const pa=esq(A), pb=esq(B);
+    for(const P of [pa,pb]) for(let i=0;i<2;i++){ const ex=P[i+1][0]-P[i][0], ey=P[i+1][1]-P[i][1], nx=-ey, ny=ex;
+      const pr=Q=>Q.map(p=>p[0]*nx+p[1]*ny), a=pr(pa), b=pr(pb);
+      if(Math.max(...a)<Math.min(...b)||Math.max(...b)<Math.min(...a)) return false; }
+    return true; };
+  const choca=(c,lista)=>lista.some(o=>cruzan(c,o));
+  const fuera=c=>esq(c).some(p=>p[0]<4||p[0]>W-4||p[1]<4||p[1]>H-4);
+  const texto=(txt,x,y,g,fs)=>'<text transform="translate('+r(x)+' '+r(y)+') rotate('+r(g)+')" text-anchor="middle" dominant-baseline="central" font-family="Inter, Arial, sans-serif" font-size="'+fs+'" font-weight="700" fill="#111" stroke="#fff" stroke-width="8" stroke-linejoin="round" paint-order="stroke">'+escHtml(txt)+'</text>';
+  const ocupado=Q.map(q=>({x:q[0],y:q[1],w:70,h:70,g:0}));   // las letras de manzana no se tapan
+  // 1) límites: banda sobre el lado del territorio y el nombre grande, afuera y paralelo al lado
+  let gl='';
+  lim.forEach(c=>{
+    const g=angDe(c.a,c.b), fs=34, w=anch(c.nombre,fs), off=fs*0.5+30;
+    let x=c.mx+c.nx*off, y=c.my+c.ny*off;
+    if(fuera(caja(x,y,w,fs,g))){ x=c.mx-c.nx*off; y=c.my-c.ny*off; }   // si no entra afuera, va adentro
+    ocupado.push(caja(x,y,w,fs,g));
+    gl+='<g id="limite-'+c.k+'"><line x1="'+r(c.a[0])+'" y1="'+r(c.a[1])+'" x2="'+r(c.b[0])+'" y2="'+r(c.b[1])+'" stroke="#ea580c" stroke-opacity=".55" stroke-width="22" stroke-linecap="round"/>'+texto(c.nombre,x,y,g,fs)+'</g>';
+  });
+  // 2) calles de adentro: banda y nombre sobre la calle, en un lugar que no choque con nada
+  let gi='';
+  inter.slice().sort((p,q)=>Math.hypot(q.b[0]-q.a[0],q.b[1]-q.a[1])-Math.hypot(p.b[0]-p.a[0],p.b[1]-p.a[1])).forEach(c=>{
+    const g=angDe(c.a,c.b), w=anch(c.nombre,FS); let lab='';
+    const pos=f=>{ const x=c.a[0]+(c.b[0]-c.a[0])*f, y=c.a[1]+(c.b[1]-c.a[1])*f; return [x,y,caja(x,y,w,FS,g)]; };
+    for(const f of [0.5,0.27,0.73,0.15,0.85,0.38,0.62,0.05,0.95]){
+      const [x,y,cj]=pos(f); if(choca(cj,ocupado)||fuera(cj)) continue;
+      ocupado.push(cj); lab=texto(c.nombre,x,y,g,FS); break;
+    }
+    if(!lab){ const [x,y,cj]=pos(0.5); ocupado.push(cj); lab=texto(c.nombre,x,y,g,FS); }   // nunca se deja una calle sin nombre
+    gi+='<g id="calle-'+escHtml(c.nombre)+'"><line x1="'+r(c.a[0])+'" y1="'+r(c.a[1])+'" x2="'+r(c.b[0])+'" y2="'+r(c.b[1])+'" stroke="#ea580c" stroke-opacity=".55" stroke-width="16" stroke-linecap="round"/>'+lab+'</g>';
+  });
+  let o='<g id="calles-limite">'+gl+'</g><g id="territorio-'+t.num+'"><polygon points="'+P.map(p=>r(p[0])+','+r(p[1])).join(' ')+'" fill="'+colorTerr(t.num)+'" fill-opacity=".33" stroke="#111" stroke-width="7" stroke-linejoin="round"/></g>';
+  o+='<g id="calles-internas">'+gi+'</g>';
   o+='<g id="manzanas">'+Q.map((q,i)=>'<g id="manzana-'+escHtml(lt[i].letra)+'"><circle cx="'+r(q[0])+'" cy="'+r(q[1])+'" r="30" fill="#5b21b6" stroke="#fff" stroke-width="5"/>'+
     '<text x="'+r(q[0])+'" y="'+r(q[1])+'" text-anchor="middle" dominant-baseline="central" font-family="Inter, Arial, sans-serif" font-size="34" font-weight="700" fill="#fff">'+escHtml(lt[i].letra)+'</text></g>').join('')+'</g>';
   return '<svg class="tj-capa" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'">'+o+'</svg>';
