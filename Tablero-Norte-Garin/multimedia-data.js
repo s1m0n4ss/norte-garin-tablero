@@ -24,7 +24,7 @@ window.MULTIMEDIA_DATA = [
   },
  {
     key: "2026-12-14",
-    label: "14–20 Nov",
+    label: "14–20 Dic",
     start: "2026-12-14",
     end: "2026-12-20",
     audio_video: ["Lucas Dos Santos", "Sebastian Brascetta"],
@@ -36,8 +36,8 @@ window.MULTIMEDIA_DATA = [
   {
     key: "2026-12-21",
     label: "21–27 Dic",
-    start: "2026-11-21",
-    end: "2026-11-27",
+    start: "2026-12-21",
+    end: "2026-12-27",
     audio_video: ["Caetano Ferrari", "Kevin Gonzalez"],
     microfonistas: ["Daniel Albis", "Elias Coria"],
     plataforma: ["Juan Carlos Sanchez"],
