@@ -11,6 +11,9 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://unpkg.com/leaflet-rotate@0.2.8/dist/leaflet-rotate-src.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
   // Modo claro/oscuro: el mismo que eligió la persona en el tablero (clave "theme")
   (function(){
@@ -471,6 +474,8 @@
       <span class="aic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16.1c-.8 0-1.5.3-2 .8l-7.1-4.2c.1-.2.1-.5.1-.7s0-.5-.1-.7L16 7.2c.5.5 1.2.8 2 .8a3 3 0 1 0-3-3c0 .2 0 .5.1.7L8 9.8A3 3 0 1 0 8 14.2l7.1 4.2c-.1.2-.1.4-.1.6a2.9 2.9 0 1 0 3-2.9z"/></svg></span>Compartir</button>
     <button class="accion" id="revisitaBtn" type="button" onclick="activarRevisita()">
       <span class="aic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg></span>Marcar punto</button>
+    <button class="accion" id="btnTarjeta" type="button" onclick="descargarTarjeta()">
+      <span class="aic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 8H5a3 3 0 0 0-3 3v6h4v4h12v-4h4v-6a3 3 0 0 0-3-3zm-3 11H8v-5h8v5zm3-7a1 1 0 1 1 0-2 1 1 0 0 1 0 2zM18 3H6v4h12V3z"/></svg></span>Tarjeta</button>
   </div>
   <div class="sheet-mas">
     <h3>Manzanas</h3>
@@ -1772,6 +1777,135 @@ function llenarFicha(t){
     ? ['N','E','S','O'].map(k=>'<div class="lrow"><span class="lk">'+nombres[k]+'</span><span class="lv">'+escHtml(lim[k]||'—')+'</span></div>').join('')
     : '<span class="nada">Todavía no están cargados.</span>';
 }
+/* ===== Tarjeta de territorio en PDF ===== */
+function mesEsp(m){ return ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][m]; }
+function fechaLarga(d){ return 'Impreso el '+d.getDate()+' de '+mesEsp(d.getMonth())+' de '+d.getFullYear(); }
+
+async function descargarTarjeta(){
+  if(!current){ return; }
+  const t=current;
+  const btn=document.getElementById('btnTarjeta');
+  const prev=btn.innerHTML;
+  btn.innerHTML='<span class="aic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10h-2a8 8 0 1 1-8-8z"/></svg></span>Generando…';
+  btn.style.pointerEvents='none';
+  try{
+    if(typeof window.jspdf==='undefined' || typeof html2canvas==='undefined'){
+      alert('No se pudieron cargar las herramientas para el PDF. Probá de nuevo con conexión a internet.');
+      return;
+    }
+    // 1) Centrar el mapa SOLO en el territorio, con buen zoom, sin animación
+    const capa=layers[t.num]||layers['p'+t.num];
+    if(map.setBearing) map.setBearing(0);
+    if(capa && capa.getBounds){ map.fitBounds(capa.getBounds(),{padding:[70,70],maxZoom:18,animate:false}); }
+    // ocultar controles (zoom, rotación) y la ficha para que no salgan en la captura
+    const ocultar=[document.querySelector('.leaflet-control-container'), document.getElementById('sheet')];
+    const estados=ocultar.map(el=>el?el.style.visibility:null);
+    ocultar.forEach(el=>{ if(el) el.style.visibility='hidden'; });
+    await new Promise(r=>{ map.once('moveend',()=>setTimeout(r,1000)); setTimeout(r,1800); });
+
+    // 2) Capturar el mapa
+    const canvasMapa=await html2canvas(document.getElementById('map'),{useCORS:true,allowTaint:false,logging:false,backgroundColor:'#efe9da'});
+    const imgMapa=canvasMapa.toDataURL('image/jpeg',0.92);
+    // restaurar controles y ficha
+    ocultar.forEach((el,i)=>{ if(el) el.style.visibility=estados[i]||''; });
+
+    // 3) QR de la URL del territorio
+    const url=location.origin+location.pathname+'#'+t.num;
+    const qrDiv=document.createElement('div'); qrDiv.style.position='fixed'; qrDiv.style.left='-9999px'; document.body.appendChild(qrDiv);
+    new QRCode(qrDiv,{text:url,width:160,height:160,correctLevel:QRCode.CorrectLevel.M});
+    await new Promise(r=>setTimeout(r,150));
+    const qrImg=qrDiv.querySelector('img')||qrDiv.querySelector('canvas');
+    let qrData=null;
+    if(qrImg){ qrData = qrImg.tagName==='IMG' ? qrImg.src : qrImg.toDataURL('image/png'); }
+    document.body.removeChild(qrDiv);
+
+    // 4) Armar el PDF (A4 horizontal, en mm)
+    const {jsPDF}=window.jspdf;
+    const doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
+    const W=297, H=210, M=14;
+
+    // Encabezado: numero en recuadro + titulo
+    doc.setDrawColor(150); doc.setLineWidth(0.4);
+    doc.roundedRect(M, M, 16, 16, 2, 2);
+    doc.setFont('helvetica','bold'); doc.setFontSize(15); doc.setTextColor(30);
+    doc.text(String(t.num), M+8, M+11, {align:'center'});
+    const esPlaza=(typeof PLAZAS!=='undefined' && PLAZAS[t.num]);
+    const titulo=esPlaza?PLAZAS[t.num]:('Territorio '+t.num);
+    doc.setFontSize(17); doc.text(titulo, M+22, M+7);
+    doc.setFont('helvetica','normal'); doc.setFontSize(10); doc.setTextColor(90);
+    doc.text('Congregación Norte Garín', M+22, M+13);
+
+    // QR arriba a la derecha
+    if(qrData){
+      doc.addImage(qrData,'PNG', W-M-20, M, 20, 20);
+      doc.setFontSize(7); doc.setTextColor(110);
+      doc.text('Escaneá para\nabrirlo en el\ncelular', W-M-22, M+5, {align:'right'});
+    }
+
+    // Linea separadora
+    doc.setDrawColor(210); doc.setLineWidth(0.3);
+    doc.line(M, M+20, W-M, M+20);
+
+    // Imagen del mapa
+    const mapY=M+24;
+    const mapW=W-2*M;
+    const ratio=canvasMapa.height/canvasMapa.width;
+    let mapH=mapW*ratio; if(mapH>112) mapH=112;
+    const mapWfit = mapH/ratio;
+    const mapX = M + (mapW - mapWfit)/2;
+    doc.addImage(imgMapa,'JPEG', mapX, mapY, mapWfit, mapH);
+    doc.setDrawColor(190); doc.setLineWidth(0.3);
+    doc.rect(mapX, mapY, mapWfit, mapH);
+
+    // Bloques de datos debajo
+    const datosY=mapY+mapH+9;
+    const colL=M, colR=W/2+6;
+
+    // Limites (izquierda)
+    const lim=t.limites||{}, nombres=[['N','Norte'],['E','Este'],['S','Sur'],['O','Oeste']];
+    doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.setTextColor(30);
+    doc.text('Límites', colL, datosY);
+    doc.setFontSize(9.5);
+    let ly=datosY+7;
+    nombres.forEach(([k,nm])=>{
+      doc.setFont('helvetica','bold'); doc.setTextColor(60);
+      doc.text(nm, colL, ly);
+      doc.setFont('helvetica','normal'); doc.setTextColor(30);
+      const val=(lim[k]&&lim[k]!=='—')?lim[k]:'';
+      doc.text(val, colL+24, ly);
+      doc.setDrawColor(215); doc.setLineWidth(0.2);
+      doc.line(colL+22, ly+1.5, colL+120, ly+1.5);
+      ly+=8;
+    });
+
+    // Manzanas + Fechas (derecha)
+    doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.setTextColor(30);
+    doc.text('Manzanas', colR, datosY);
+    const lt=letrasDe(t);
+    doc.setFont('helvetica','normal'); doc.setFontSize(10); doc.setTextColor(40);
+    doc.text(lt.length?lt.join('  ·  '):'—', colR, datosY+7);
+
+    doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.setTextColor(30);
+    doc.text('Fechas', colR, datosY+18);
+    doc.setFont('helvetica','bold'); doc.setFontSize(9.5); doc.setTextColor(60);
+    doc.text('Asignado', colR, datosY+26);
+    doc.text('Terminado', colR, datosY+34);
+    doc.setDrawColor(215); doc.setLineWidth(0.2);
+    doc.line(colR+24, datosY+26+1.5, W-M, datosY+26+1.5);
+    doc.line(colR+24, datosY+34+1.5, W-M, datosY+34+1.5);
+
+    // Pie
+    doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(130);
+    doc.text(fechaLarga(new Date())+' · '+location.host+location.pathname+'#'+t.num, M, H-8);
+
+    doc.save('Territorio-'+t.num+'-Norte-Garin.pdf');
+  }catch(e){
+    alert('No se pudo generar la tarjeta: '+e.message);
+  }finally{
+    btn.innerHTML=prev; btn.style.pointerEvents='';
+  }
+}
+
 const _openSheet2=openSheet, _closeSheet2=closeSheet;
 openSheet=function(t){ _openSheet2(t); llenarFicha(t); ponerAlto(esCelu()?'media':'completa'); if(!esCelu()) btnGps.classList.remove('oculto'); };
 closeSheet=function(){ _closeSheet2(); sheet.style.transform=''; btnGps.classList.remove('oculto'); document.documentElement.style.removeProperty('--ficha'); };
