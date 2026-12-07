@@ -1004,7 +1004,7 @@ window.VIDA_MINISTERIO_DATA = `
 <section class="bloque rojo">
 <h3>NUESTRA VIDA CRISTIANA</h3>
 <div class="section"><div class="sect-title"><h4><strong>Canción 161</h4></div></div>
-<div class="section"><div class="sect-title"><h4>7. Necesidades locales: Participar en el ministerio nos ayuda a progresar</h4></div><span class="asignado">HORACIO SALGADO</span><div class="duration">(15 mins.)</div></div>
+<div class="section"><div class="sect-title"><h4>7. Necesidades locales: "El entusiasmo de ustedes ha motivado a la mayoría"</h4></div><span class="asignado">HORACIO SALGADO</span><div class="duration">(15 mins.)</div></div>
 <div class="section"><div class="sect-title"><h4>9. Estudio biblico de congregación (wcg cap. 20.)</h4></div><span class="asignado">ADOLFO GUTIERREZ</span><div class="duration">(30 mins.)</div></div>
 </section>
 <div class="pie">Palabras de conclusión (3 mins) | <strong>Canción 7</strong> y Oración final: <span class="asignado">LUCAS SEGOVIA<</span></div>
