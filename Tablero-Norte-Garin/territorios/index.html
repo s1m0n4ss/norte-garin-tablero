@@ -928,7 +928,7 @@ const CALLES = [
   {nombre:'Los Lagartos', linea:[[-34.439214,-58.75903],[-34.44032,-58.759309]]},
   {nombre:'Hindu Club', linea:[[-34.440311,-58.759314],[-34.439904,-58.761568]]},
   {nombre:'Jockey Club', linea:[[-34.439909,-58.761562],[-34.44225,-58.765994]]},
-  {nombre:'Gral. Paz', linea:[[-34.421653,-58.756868],[-34.422096,-58.757887]]},
+  {nombre:'Magallanes', linea:[[-34.421653,-58.756868],[-34.422096,-58.757887]]},
   {nombre:'Sarmiento', linea:[[-34.422919,-58.75735],[-34.421467,-58.758434]]}
 ];
 
@@ -1283,14 +1283,10 @@ L.marker([-34.4241,-58.7415],{icon:salonIcon,pane:'salonPane',zIndexOffset:1000}
 // Calles clave: borde blanco por debajo (se recorta nítida sobre el mapa) + línea azul
 // Una sola etiqueta por nombre, en el tramo más largo, para no repetir carteles
 if(typeof CALLES!=='undefined' && Array.isArray(CALLES)){
-  // Calles secundarias (divisiones internas de manzana): no se dibujan en el mapa
-  // ni se listan, porque el mapa base de Esri ya muestra esas calles.
-  const CALLES_SECUNDARIAS=['Gral. Paz','Sarmiento'];
-  const callesVisibles=CALLES.filter(c=>!CALLES_SECUNDARIAS.includes(c.nombre));
   const largo=l=>{ let s=0; for(let i=1;i<l.length;i++) s+=map.distance(l[i-1],l[i]); return s; };
   const masLargo={};
-  callesVisibles.forEach((c,i)=>{ const d=largo(c.linea); if(!masLargo[c.nombre]||d>masLargo[c.nombre].d) masLargo[c.nombre]={i,d}; });
-  callesVisibles.forEach((c,i)=>{
+  CALLES.forEach((c,i)=>{ const d=largo(c.linea); if(!masLargo[c.nombre]||d>masLargo[c.nombre].d) masLargo[c.nombre]={i,d}; });
+  CALLES.forEach((c,i)=>{
     // Estilo de avenida de Google Maps: amarillo suave con borde ocre (antes azul: confundía)
     L.polyline(c.linea,{color:'#d9a21b',weight:9,opacity:.9,lineCap:'round',lineJoin:'round',interactive:false,pane:'callePane'}).addTo(map);
     const pl=L.polyline(c.linea,{color:'#fde293',weight:6,opacity:1,lineCap:'round',lineJoin:'round',interactive:false,pane:'callePane'}).addTo(map);
@@ -1626,8 +1622,7 @@ map.on('zoomend',zoomLugares); zoomLugares();
    ================================================================ */
 const gIn=document.getElementById('gbuscar'), gRes=document.getElementById('gres'), gBox=document.getElementById('gsearch');
 function normal(s){ return String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,''); }
-const CALLES_OCULTAS=['Gral. Paz','Sarmiento']; // divisiones de manzana, no se listan en el buscador
-const nombresCalles=(typeof CALLES!=='undefined')?[...new Set(CALLES.map(c=>c.nombre))].filter(n=>!CALLES_OCULTAS.includes(n)):[];
+const nombresCalles=(typeof CALLES!=='undefined')?[...new Set(CALLES.map(c=>c.nombre))]:[];
 function buscarTodo(q){
   const n=normal(q.trim()); if(!n) return [];
   const res=[];
@@ -2202,8 +2197,8 @@ async function dibujarMapaTarjeta(t,W,H,meta){
   } else await capa(capaCalles._url);
   // territorios vecinos: borde gris fino, para ubicarse
   ordenados.forEach(v=>{ if(v===t) return; linea(v.poly,true); g.strokeStyle='rgba(60,60,60,.85)'; g.lineWidth=3/s; g.setLineDash([12/s,8/s]); g.stroke(); g.setLineDash([]); });
-  // calles clave (debajo del borde del territorio); sin las secundarias (divisiones de manzana)
-  (typeof CALLES!=='undefined'?CALLES:[]).filter(c=>!['Gral. Paz','Sarmiento'].includes(c.nombre)).forEach(c=>{ linea(c.linea,false); g.strokeStyle='rgba(217,162,27,.85)'; g.lineWidth=10/s; g.lineCap='round'; g.stroke(); });
+  // calles clave (debajo del borde del territorio)
+  (typeof CALLES!=='undefined'?CALLES:[]).forEach(c=>{ linea(c.linea,false); g.strokeStyle='rgba(217,162,27,.85)'; g.lineWidth=10/s; g.lineCap='round'; g.stroke(); });
   // el territorio: relleno suave + borde fuerte
   if(!vec){ linea(t.poly,true); g.fillStyle=colorTerr(t.num)+'55'; g.fill(); g.strokeStyle='#111'; g.lineWidth=7/s; g.lineJoin='round'; g.stroke(); }
   if(!vec) await capa(capaNombres._url); // nombres de calles por encima (con capa vectorial van los nuestros)
@@ -2293,8 +2288,8 @@ async function dibujarMapaCompleto(W,H){
     g.strokeStyle='#1f2937'; g.lineWidth=2.5/s; g.lineJoin='round'; g.stroke();
   });
   await capa(capaNombres._url); // nombres de calles
-  // calles clave; sin las secundarias (divisiones de manzana)
-  (typeof CALLES!=='undefined'?CALLES:[]).filter(c=>!['Gral. Paz','Sarmiento'].includes(c.nombre)).forEach(c=>{ linea(c.linea,false); g.strokeStyle='rgba(217,162,27,.9)'; g.lineWidth=7/s; g.lineCap='round'; g.stroke(); });
+  // calles clave
+  (typeof CALLES!=='undefined'?CALLES:[]).forEach(c=>{ linea(c.linea,false); g.strokeStyle='rgba(217,162,27,.9)'; g.lineWidth=7/s; g.lineCap='round'; g.stroke(); });
   // límite de la congregación
   linea(CONTORNO,true); g.strokeStyle='#15803d'; g.lineWidth=4/s; g.setLineDash([14/s,10/s]); g.stroke(); g.setLineDash([]);
   // números de territorio
