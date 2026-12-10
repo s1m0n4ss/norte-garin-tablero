@@ -81,9 +81,9 @@ window.CONFERENCIAS_DATA = [
         date: "13",
         day: "Dom",
         time: "10:00",
-        title: "¿Pueden los principios bíblicos ayudarnos a afrontar los problemas de nuestro tiempo?",
-        speaker: "Gabriel Guerrero",
-        congregation: "Norte Pacheco",
+        title: "Unidos al feliz pueblo de Dios",
+        speaker: "Alejandro Lozano",
+        congregation: "",
         chairman: "Horacio Salgado",
         lector: "Kevin González"
       },
