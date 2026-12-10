@@ -83,7 +83,7 @@ window.CONFERENCIAS_DATA = [
         time: "10:00",
         title: "Unidos al feliz pueblo de Dios",
         speaker: "Alejandro Lozano",
-        congregation: "",
+        congregation: "Norte Pacheco",
         chairman: "Horacio Salgado",
         lector: "Kevin González"
       },
