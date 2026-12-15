@@ -678,7 +678,7 @@
 
       17: [{ h: "9:00", l: "F. Diaz y Magallanes", c: "Juan Carlos Sánchez", t: "31" }],
 
-      18: [{ h: "9:00", l: "Casa Doris Talarico", c: "León Segovia", t: "18" }],
+      18: [{ type: "feriado", l: "Sin salida" }],
 
       19: [
         { h: "9:30", l: "Salida congregacional · F. Diaz y Patricias Argentinas", c: "Horacio Salgado", t: "34, 36" },
