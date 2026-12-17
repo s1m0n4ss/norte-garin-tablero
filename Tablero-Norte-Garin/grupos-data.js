@@ -63,7 +63,7 @@ window.GRUPOS_DATA = [
   nombre: "Grupo 3",
   publicadores: 23,
   superintendente: "Elvio Casco",
-  auxiliar: "Sebastián Brascheetta",
+  auxiliar: "Sebastián Brasccetta",
   integrantes: [
     "Cansino Cintia",
     "Cansino León",
