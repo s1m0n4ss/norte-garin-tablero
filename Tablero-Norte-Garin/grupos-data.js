@@ -7,11 +7,10 @@ window.GRUPOS_DATA = [
 {
   id: 1,
   nombre: "Grupo 1",
-  publicadores: 21,
+  publicadores: 19,
   superintendente: "León Segovia",
-  auxiliar: "Daniel Albis",
+  auxiliar: "Jeremías Arrichetta",
   integrantes: [
-    "Arrichetta Jeremías",
     "Arrichetta Priscila",
     "Becerra Nely",
     "Benítez Elida",
@@ -22,7 +21,6 @@ window.GRUPOS_DATA = [
     "Ducoli Gustavo",
     "Ducoli Teodora",
     "Harlos Morelia",
-    "Iniazzoto Antonio",
     "Meza Sebastián",
     "Quaranta Daniel",
     "Quaranta Graciela",
@@ -65,9 +63,8 @@ window.GRUPOS_DATA = [
   nombre: "Grupo 3",
   publicadores: 23,
   superintendente: "Elvio Casco",
-  auxiliar: "Sebastián Brasccetta",
+  auxiliar: "Sebastián Brascheetta",
   integrantes: [
-    "Cancino Axel",
     "Cansino Cintia",
     "Cansino León",
     "Cansino Lidia",
@@ -75,6 +72,7 @@ window.GRUPOS_DATA = [
     "Casco Mónica",
     "Flores Calixto",
     "Flores Elvira",
+    "Gómez Axel",
     "Gómez Miriam",
     "Kunigk Ezequiel",
     "Leal Cecilia",
@@ -94,7 +92,7 @@ window.GRUPOS_DATA = [
 {
   id: 4,
   nombre: "Grupo 4",
-  publicadores: 20,
+  publicadores: 21,
   superintendente: "Adolfo Gutiérrez",
   auxiliar: "Lucas Segovia",
   integrantes: [
@@ -110,6 +108,7 @@ window.GRUPOS_DATA = [
     "Durán Samuel",
     "Durán Tomás",
     "Ferrari Caetano",
+    "Gualmes Rocío",
     "Gutiérrez Andrea",
     "Gutiérrez Malvina",
     "Gutiérrez Pablina",
