@@ -1033,7 +1033,7 @@ window.VIDA_MINISTERIO_DATA = `
 <h3>NUESTRA VIDA CRISTIANA</h3>
 <div class="section"><div class="sect-title"><h4><strong>Canción 153</h4></div></div>
 <div class="section"><div class="sect-title"><h4>7. ¿Por qué no participamos en ceremonias nacionalistas?</h4></div><span class="asignado">KEVIN GONZALEZ</span><div class="duration">(15 mins.)</div></div>
-<div class="section"><div class="sect-title"><h4>9. Estudio biblico de congregación (wcg cap. 21.)</h4></div><span class="asignado">SEBASTIAN BRASCETTA</span><div class="duration">(30 mins.)</div></div>
+<div class="section"><div class="sect-title"><h4>8. Estudio biblico de congregación (wcg cap. 21.)</h4></div><span class="asignado">SEBASTIAN BRASCETTA</span><div class="duration">(30 mins.)</div></div>
 </section>
 <div class="pie">Palabras de conclusión (3 mins) | <strong>Canción 7</strong> y Oración final: <span class="asignado">KEVIN GONZALEZ<</span></div>
 <span class="lector-estudio">HORACIO SALGADO</span>
@@ -1061,7 +1061,7 @@ window.VIDA_MINISTERIO_DATA = `
 <h3>NUESTRA VIDA CRISTIANA</h3>
 <div class="section"><div class="sect-title"><h4><strong>Canción 139</h4></div></div>
 <div class="section"><div class="sect-title"><h4>7. Imagina cómo acabará la historia</h4></div><span class="asignado">DIEGO SARRAUTE</span><div class="duration">(15 mins.)</div></div>
-<div class="section"><div class="sect-title"><h4>9. Estudio biblico de congregación (wcg introducción a la sección 2, linea de tiempo y cap. 22.)</h4></div><span class="asignado">HORACIO SALGADO</span><div class="duration">(30 mins.)</div></div>
+<div class="section"><div class="sect-title"><h4>8. Estudio biblico de congregación (wcg introducción a la sección 2, linea de tiempo y cap. 22.)</h4></div><span class="asignado">HORACIO SALGADO</span><div class="duration">(30 mins.)</div></div>
 </section>
 <div class="pie">Palabras de conclusión (3 mins) | <strong>Canción 154</strong> y Oración final: <span class="asignado">DANIEL ALBIS<</span></div>
 <span class="lector-estudio">ADOLFO GUTIERREZ</span>
@@ -1089,10 +1089,121 @@ window.VIDA_MINISTERIO_DATA = `
 <h3>NUESTRA VIDA CRISTIANA</h3>
 <div class="section"><div class="sect-title"><h4><strong>Canción 60</h4></div></div>
 <div class="section"><div class="sect-title"><h4>7. “Te salvarás a ti mismo y también a los que te escuchan”</h4></div><span class="asignado">CAETANO FERRARI</span><div class="duration">(15 mins.)</div></div>
-<div class="section"><div class="sect-title"><h4>9. Estudio biblico de congregación (wcg cap. 23.)</h4></div><span class="asignado">DANIEL ALBIS</span><div class="duration">(30 mins.)</div></div>
+<div class="section"><div class="sect-title"><h4>8. Estudio biblico de congregación (wcg cap. 23.)</h4></div><span class="asignado">DANIEL ALBIS</span><div class="duration">(30 mins.)</div></div>
 </section>
 <div class="pie">Palabras de conclusión (3 mins) | <strong>Canción 135</strong> y Oración final: <span class="asignado">JUAN CARLOS SANCHEZ<</span></div>
 <span class="lector-estudio">JEREMÍAS ARRICHETTA</span>
 
+</article>
+
+<article class="page" data-key="2027-01-04" data-title="04 DE ENERO – 10 DE ENERO" data-book="EZEQUIEL 11, 12">
+<header>
+<div class="presidente-en-pagina">Presidente: SEBASTIAN BRASCCETTA <span class="asignado"></span></div>
+<div class="inicio-programa"><strong>Canción 83</strong> y oración <span class="asignado">ADOLFO GUTIERREZ</span></div>
+</header>
+<section class="bloque verde">
+<h3>TESOROS DE LA BIBLIA</h3>
+<div class="section"><div class="sect-title"><h4>1. "Tal vez presten atención"</h4></div><span class="asignado">HORACIO SALGADO</span><div class="duration">(10 mins.)</div></div>
+<div class="section"><div class="sect-title"><h4>2. Busquemos perlas escondidas</h4></div><span class="asignado">DIEGO SARRAUTE</span><div class="duration">(10 mins.)</div></div>
+<div class="section"><div class="sect-title"><h4>3. Lectura de la biblia (Eze 12:17-28)</h4></div><span class="asignado">CAETANO FERRARI</span><div class="duration">(4 mins.)</div></div>
+</section>
+<section class="bloque amarillo">
+<h3>SEAMOS MEJORES MAESTROS</h3>
+<div class="section"><div class="sect-title"><h4>4. Hagamos revisitas</h4></div><span class="asignado">DANIEL COLLADO / GUSTAVO DUCOLÍ</span><div class="duration">(4 mins.)</div></div>
+<div class="section"><div class="sect-title"><h4>5. Hagamos revisitas</h4></div><span class="asignado">ELIAS CORIA / HECTOR PALAVECINO</span><div class="duration">(4 mins.)</div></div>
+<div class="section"><div class="sect-title"><h4>6. ¿Qué dirías?</h4></div><span class="asignado">KEVIN GONZALES</span><div class="duration">(5 mins.)</div></div>
+</section>
+<section class="bloque rojo">
+<h3>NUESTRA VIDA CRISTIANA</h3>
+<div class="section"><div class="sect-title"><h4><strong>Canción 2</h4></div></div>
+<div class="section"><div class="sect-title"><h4>7. Necesidades de la congregación: Animo a nuestros hermanos mayores y a quienes los ayudan</h4></div><span class="asignado">ADOLFO GUTIERREZ</span><div class="duration">(15 mins.)</div></div>
+<div class="section"><div class="sect-title"><h4>8. Estudio biblico de congregación (GWT libro 26 párrs. 1-6 y recuadro 26-A)</h4></div><span class="asignado">ELVIO CASCO</span><div class="duration">(30 mins.)</div></div>
+</section>
+<div class="pie">Palabras de conclusión (3 mins) | <strong>Canción 164</strong> y Oración final: <span class="asignado">MANUEL FERIL<</span></div>
+<span class="lector-estudio">LUCAS SEGOVIA</span>
+
+</article>
+
+<article class="page" data-key="2027-01-11" data-title="11 DE ENERO – 17 DE ENERO" data-book="EZEQUIEL 13, 14">
+<header>
+<div class="presidente-en-pagina">Presidente: HORACIO SALGADO <span class="asignado"></span></div>
+<div class="inicio-programa"><strong>Canción 39</strong> y oración <span class="asignado">SEBASTIAN BRASCCETTA</span></div>
+</header>
+<section class="bloque verde">
+<h3>TESOROS DE LA BIBLIA</h3>
+<div class="section"><div class="sect-title"><h4>1. Jehová valora tus esfuerzos por hacer lo correcto</h4></div><span class="asignado">ELVIO CASCO</span><div class="duration">(10 mins.)</div></div>
+<div class="section"><div class="sect-title"><h4>2. Busquemos perlas escondidas</h4></div><span class="asignado">CAETANO FERRARI</span><div class="duration">(10 mins.)</div></div>
+<div class="section"><div class="sect-title"><h4>3. Lectura de la biblia (Eze 14:12-23)</h4></div><span class="asignado">DIEGO ZABUTE</span><div class="duration">(4 mins.)</div></div>
+</section>
+<section class="bloque amarillo">
+<h3>SEAMOS MEJORES MAESTROS</h3>
+<div class="section"><div class="sect-title"><h4>4. Empecemos conversaciones</h4></div><span class="asignado">TAMARA NATALE / ANDREA GUTIERREZ</span><div class="duration">(3 mins.)</div></div>
+<div class="section"><div class="sect-title"><h4>5. Hagamos revisitas</h4></div><span class="asignado">MABEL ZUÑIGA / CECILIA LEAL</span><div class="duration">(4 mins.)</div></div>
+<div class="section"><div class="sect-title"><h4>6. Expliquemos nuestras creencias</h4></div><span class="asignado">SUSANA ARAOZ / NORMA BARREDA</span><div class="duration">(5 mins.)</div></div>
+</section>
+<section class="bloque rojo">
+<h3>NUESTRA VIDA CRISTIANA</h3>
+<div class="section"><div class="sect-title"><h4><strong>Canción 56</h4></div></div>
+<div class="section"><div class="sect-title"><h4>7. Joven, siéntete orgulloso de ser testigo de Jehová</h4></div><span class="asignado">JEREMÍAS ARRICHETTA</span><div class="duration">(15 mins.)</div></div>
+<div class="section"><div class="sect-title"><h4>8. Estudio biblico de congregación (GWT libro 26 párrs. 7-11 y recuadroS 26-B Y 26-C)</h4></div><span class="asignado">ADOLFO GUTIERREZ</span><div class="duration">(30 mins.)</div></div>
+</section>
+<div class="pie">Palabras de conclusión (3 mins) | <strong>Canción 98</strong> y Oración final: <span class="asignado">MANUEL FERIL<</span></div>
+<span class="lector-estudio">PABLO ZUÑIGA</span>
+
+</article>
+
+<article class="page" data-key="2027-01-18" data-title="18 DE ENERO – 24 DE ENERO" data-book="EZEQUIEL 15, 16">
+<header>
+<div class="presidente-en-pagina">Presidente: ELVIO CASCO <span class="asignado"></span></div>
+<div class="inicio-programa"><strong>Canción 130</strong> y oración <span class="asignado">HORACIO SALGADO</span></div>
+</header>
+<section class="bloque verde">
+<h3>TESOROS DE LA BIBLIA</h3>
+<div class="section"><div class="sect-title"><h4>1. "Ya no me sentiré provocado</h4></div><span class="asignado">ADOLFO GUTIERREZ</span><div class="duration">(10 mins.)</div></div>
+<div class="section"><div class="sect-title"><h4>2. Busquemos perlas escondidas</h4></div><span class="asignado">KEVIN GONZALEZ</span><div class="duration">(10 mins.)</div></div>
+<div class="section"><div class="sect-title"><h4>3. Lectura de la biblia (Eze 16:53-63)</h4></div><span class="asignado">CRISTIAN SEGOVIA</span><div class="duration">(4 mins.)</div></div>
+</section>
+<section class="bloque amarillo">
+<h3>SEAMOS MEJORES MAESTROS</h3>
+<div class="section"><div class="sect-title"><h4>4. Empecemos conversaciones</h4></div><span class="asignado">FLORENCIA ARAOZ / MELANIE</span><div class="duration">(3 mins.)</div></div>
+<div class="section"><div class="sect-title"><h4>5. Hagamos revisitas</h4></div><span class="asignado">JOHANA SANCHEZ / PRISCILLA ARRICHETTA</span><div class="duration">(4 mins.)</div></div>
+<div class="section"><div class="sect-title"><h4>6. Expliquemos nuestras creencias. Discurso ¿Qué significa el mandato de Jesús "amen a sus enemigos"?</h4></div><span class="asignado">SAMUEL DURAN</span><div class="duration">(5 mins.)</div></div>
+</section>
+<section class="bloque rojo">
+<h3>NUESTRA VIDA CRISTIANA</h3>
+<div class="section"><div class="sect-title"><h4><strong>Canción 58</h4></div></div>
+<div class="section"><div class="sect-title"><h4>7. No te olvides de volver</h4></div><span class="asignado">ADOLFO GUTIERREZ</span><div class="duration">(15 mins.)</div></div>
+<div class="section"><div class="sect-title"><h4>8. Estudio biblico de congregación (GWT libro 26 párrs. 12-24 y recuadroS 26-D)</h4></div><span class="asignado">JEREMÍAS ARRICHETTA</span><div class="duration">(30 mins.)</div></div>
+</section>
+<div class="pie">Palabras de conclusión (3 mins) | <strong>Canción 159</strong> y Oración final: <span class="asignado">DIEGO SARRAUTE<</span></div>
+<span class="lector-estudio">MANUEL FERIL</span>
+
+</article>
+
+<article class="page" data-key="2027-01-25" data-title="25 DE ENERO – 31 DE ENERO" data-book="EZEQUIEL 17, 18">
+<header>
+<div class="presidente-en-pagina">Presidente: ADOLFO GUTIERREZ <span class="asignado"></span></div>
+<div class="inicio-programa"><strong>Canción 30</strong> y oración <span class="asignado">ELVIO CASCO</span></div>
+</header>
+<section class="bloque verde">
+<h3>TESOROS DE LA BIBLIA</h3>
+<div class="section"><div class="sect-title"><h4>1. Somos responsables ante Jehová de nuestras acciones</h4></div><span class="asignado">JEREMÍAS ARRICHETTA</span><div class="duration">(10 mins.)</div></div>
+<div class="section"><div class="sect-title"><h4>2. Busquemos perlas escondidas</h4></div><span class="asignado">LEÓN SEGOVIA</span><div class="duration">(10 mins.)</div></div>
+<div class="section"><div class="sect-title"><h4>3. Lectura de la biblia (Eze 18:1-13)</h4></div><span class="asignado">BENJAMÍN DURAN</span><div class="duration">(4 mins.)</div></div>
+</section>
+<section class="bloque amarillo">
+<h3>SEAMOS MEJORES MAESTROS</h3>
+<div class="section"><div class="sect-title"><h4>4. Hagamos discípulos</h4></div><span class="asignado">ADOLFO GUTIERREZ</span><div class="duration">(2 mins.)</div></div>
+<div class="section"><div class="sect-title"><h4>5. Hagamos discípulos</h4></div><span class="asignado">MANUEL FERIL / AXEL GOMEZ</span><div class="duration">(3 mins.)</div></div>
+<div class="section"><div class="sect-title"><h4>6. Hagamos discípulos</h4></div><span class="asignado">PABLO ZUÑIGA / ELIAS CORIA</span><div class="duration">(3 mins.)</div></div>
+<div class="section"><div class="sect-title"><h4>7. Hagamos discípulos</h4></div><span class="asignado">JUAN CARLOS SANCHEZ / FRANCISO ARAOZ</span><div class="duration">(4 mins.)</div></div>
+</section>
+<section class="bloque rojo">
+<h3>NUESTRA VIDA CRISTIANA</h3>
+<div class="section"><div class="sect-title"><h4><strong>Canción 3</h4></div></div>
+<div class="section"><div class="sect-title"><h4>8. Confía en Jehová cuando te enfrentes a problemas de salud</h4></div><span class="asignado">LUCAS DOS SANTOS</span><div class="duration">(15 mins.)</div></div>
+<div class="section"><div class="sect-title"><h4>9. DISCURSO</h4></div><span class="asignado">MAURICIO TIERNO</span><div class="duration">(30 mins.)</div></div>
+</section>
+<div class="pie">Palabras de conclusión (3 mins) | <strong>Canción 94</strong> y Oración final: <span class="asignado">KEVIN GONZALEZ<</span></div>
 </article>
 `;
