@@ -1063,7 +1063,7 @@ window.VIDA_MINISTERIO_DATA = `
 <div class="section"><div class="sect-title"><h4>7. Imagina cómo acabará la historia</h4></div><span class="asignado">DIEGO SARRAUTE</span><div class="duration">(15 mins.)</div></div>
 <div class="section"><div class="sect-title"><h4>8. Estudio biblico de congregación (wcg introducción a la sección 2, linea de tiempo y cap. 22.)</h4></div><span class="asignado">HORACIO SALGADO</span><div class="duration">(30 mins.)</div></div>
 </section>
-<div class="pie">Palabras de conclusión (3 mins) | <strong>Canción 154</strong> y Oración final: <span class="asignado">DANIEL ALBIS<</span></div>
+<div class="pie">Palabras de conclusión (3 mins) | <strong>Canción 154</strong> y Oración final: <span class="asignado">DANIEL ALBIS</span></div>
 <span class="lector-estudio">ADOLFO GUTIERREZ</span>
 
 </article>
@@ -1091,7 +1091,7 @@ window.VIDA_MINISTERIO_DATA = `
 <div class="section"><div class="sect-title"><h4>7. “Te salvarás a ti mismo y también a los que te escuchan”</h4></div><span class="asignado">CAETANO FERRARI</span><div class="duration">(15 mins.)</div></div>
 <div class="section"><div class="sect-title"><h4>8. Estudio biblico de congregación (wcg cap. 23.)</h4></div><span class="asignado">DANIEL ALBIS</span><div class="duration">(30 mins.)</div></div>
 </section>
-<div class="pie">Palabras de conclusión (3 mins) | <strong>Canción 135</strong> y Oración final: <span class="asignado">JUAN CARLOS SANCHEZ<</span></div>
+<div class="pie">Palabras de conclusión (3 mins) | <strong>Canción 135</strong> y Oración final: <span class="asignado">JUAN CARLOS SANCHEZ</span></div>
 <span class="lector-estudio">JEREMÍAS ARRICHETTA</span>
 
 </article>
@@ -1206,4 +1206,33 @@ window.VIDA_MINISTERIO_DATA = `
 </section>
 <div class="pie">Palabras de conclusión (3 mins) | <strong>Canción 94</strong> y Oración final: <span class="asignado">KEVIN GONZALEZ</span></div>
 </article>
+
+</article>
+
+<article class="page" data-key="2027-02-01" data-title="01 DE FEBRERO – 07 DE FEBRERO" data-book="EZEQUIEL 19, 20">
+<header>
+<div class="presidente-en-pagina">Presidente: JEREMÍAS ARRICHETTA <span class="asignado"></span></div>
+<div class="inicio-programa"><strong>Canción 130</strong> y oración <span class="asignado">ADOLFO GUTIERREZ</span></div>
+</header>
+<section class="bloque verde">
+<h3>TESOROS DE LA BIBLIA</h3>
+<div class="section"><div class="sect-title"><h4>1. "Actué por causa de mi nombre"</h4></div><span class="asignado">KEVIN GONZALEZ</span><div class="duration">(10 mins.)</div></div>
+<div class="section"><div class="sect-title"><h4>2. Busquemos perlas escondidas</h4></div><span class="asignado">LEÓN SEGOVIA</span><div class="duration">(10 mins.)</div></div>
+<div class="section"><div class="sect-title"><h4>3. Lectura de la biblia (Eze 20:1-10)</h4></div><span class="asignado">TOMAS DURAN</span><div class="duration">(4 mins.)</div></div>
+</section>
+<section class="bloque amarillo">
+<h3>SEAMOS MEJORES MAESTROS</h3>
+<div class="section"><div class="sect-title"><h4>4. ¿Qué dirías?</h4></div><span class="asignado">CAETANO FERRARI</span><div class="duration">(5 mins.)</div></div>
+<div class="section"><div class="sect-title"><h4>5. Hagamos revisitas</h4></div><span class="asignado">SOFÍA ZUÑIGA / MICAELA SARRAUTE</span><div class="duration">(2 mins.)</div></div>
+<div class="section"><div class="sect-title"><h4>6. Expliquemos nuestras creencias. Discurso El reino de Dios es la única solución a los problemas de la humanidad</h4></div><span class="asignado">AXEL GOMEZ</span><div class="duration">(5 mins.)</div></div>
+</section>
+<section class="bloque rojo">
+<h3>NUESTRA VIDA CRISTIANA</h3>
+<div class="section"><div class="sect-title"><h4><strong>Canción 76</h4></div></div>
+<div class="section"><div class="sect-title"><h4>7. Cómo mantener el entusiasmo en la predicación</h4></div><span class="asignado">DIEGO SARRAUTE</span><div class="duration">(15 mins.)</div></div>
+<div class="section"><div class="sect-title"><h4>8. Estudio biblico de congregación (WCG cap. 24)</h4></div><span class="asignado">LUCAS SEGOVIA</span><div class="duration">(30 mins.)</div></div>
+</section>
+<div class="pie">Palabras de conclusión (3 mins) | <strong>Canción 128</strong> y Oración final: <span class="asignado">CRISTIAN SEGOVIA</span></div>
+<span class="lector-estudio">KEVIN GONZALEZ</span>
+
 `;
