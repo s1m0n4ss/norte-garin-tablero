@@ -1119,7 +1119,7 @@ window.VIDA_MINISTERIO_DATA = `
 <div class="section"><div class="sect-title"><h4>7. Necesidades de la congregación: Animo a nuestros hermanos mayores y a quienes los ayudan</h4></div><span class="asignado">ADOLFO GUTIERREZ</span><div class="duration">(15 mins.)</div></div>
 <div class="section"><div class="sect-title"><h4>8. Estudio biblico de congregación (GWT libro 26 párrs. 1-6 y recuadro 26-A)</h4></div><span class="asignado">ELVIO CASCO</span><div class="duration">(30 mins.)</div></div>
 </section>
-<div class="pie">Palabras de conclusión (3 mins) | <strong>Canción 164</strong> y Oración final: <span class="asignado">MANUEL FERIL<</span></div>
+<div class="pie">Palabras de conclusión (3 mins) | <strong>Canción 164</strong> y Oración final: <span class="asignado">MANUEL FERIL</span></div>
 <span class="lector-estudio">LUCAS SEGOVIA</span>
 
 </article>
@@ -1147,7 +1147,7 @@ window.VIDA_MINISTERIO_DATA = `
 <div class="section"><div class="sect-title"><h4>7. Joven, siéntete orgulloso de ser testigo de Jehová</h4></div><span class="asignado">JEREMÍAS ARRICHETTA</span><div class="duration">(15 mins.)</div></div>
 <div class="section"><div class="sect-title"><h4>8. Estudio biblico de congregación (GWT libro 26 párrs. 7-11 y recuadroS 26-B Y 26-C)</h4></div><span class="asignado">ADOLFO GUTIERREZ</span><div class="duration">(30 mins.)</div></div>
 </section>
-<div class="pie">Palabras de conclusión (3 mins) | <strong>Canción 98</strong> y Oración final: <span class="asignado">MANUEL FERIL<</span></div>
+<div class="pie">Palabras de conclusión (3 mins) | <strong>Canción 98</strong> y Oración final: <span class="asignado">MANUEL FERIL</span></div>
 <span class="lector-estudio">PABLO ZUÑIGA</span>
 
 </article>
@@ -1159,7 +1159,7 @@ window.VIDA_MINISTERIO_DATA = `
 </header>
 <section class="bloque verde">
 <h3>TESOROS DE LA BIBLIA</h3>
-<div class="section"><div class="sect-title"><h4>1. "Ya no me sentiré provocado</h4></div><span class="asignado">ADOLFO GUTIERREZ</span><div class="duration">(10 mins.)</div></div>
+<div class="section"><div class="sect-title"><h4>1. "Ya no me sentiré provocado"</h4></div><span class="asignado">ADOLFO GUTIERREZ</span><div class="duration">(10 mins.)</div></div>
 <div class="section"><div class="sect-title"><h4>2. Busquemos perlas escondidas</h4></div><span class="asignado">KEVIN GONZALEZ</span><div class="duration">(10 mins.)</div></div>
 <div class="section"><div class="sect-title"><h4>3. Lectura de la biblia (Eze 16:53-63)</h4></div><span class="asignado">CRISTIAN SEGOVIA</span><div class="duration">(4 mins.)</div></div>
 </section>
@@ -1175,7 +1175,7 @@ window.VIDA_MINISTERIO_DATA = `
 <div class="section"><div class="sect-title"><h4>7. No te olvides de volver</h4></div><span class="asignado">ADOLFO GUTIERREZ</span><div class="duration">(15 mins.)</div></div>
 <div class="section"><div class="sect-title"><h4>8. Estudio biblico de congregación (GWT libro 26 párrs. 12-24 y recuadroS 26-D)</h4></div><span class="asignado">JEREMÍAS ARRICHETTA</span><div class="duration">(30 mins.)</div></div>
 </section>
-<div class="pie">Palabras de conclusión (3 mins) | <strong>Canción 159</strong> y Oración final: <span class="asignado">DIEGO SARRAUTE<</span></div>
+<div class="pie">Palabras de conclusión (3 mins) | <strong>Canción 159</strong> y Oración final: <span class="asignado">DIEGO SARRAUTE</span></div>
 <span class="lector-estudio">MANUEL FERIL</span>
 
 </article>
@@ -1204,6 +1204,6 @@ window.VIDA_MINISTERIO_DATA = `
 <div class="section"><div class="sect-title"><h4>8. Confía en Jehová cuando te enfrentes a problemas de salud</h4></div><span class="asignado">LUCAS DOS SANTOS</span><div class="duration">(15 mins.)</div></div>
 <div class="section"><div class="sect-title"><h4>9. DISCURSO</h4></div><span class="asignado">MAURICIO TIERNO</span><div class="duration">(30 mins.)</div></div>
 </section>
-<div class="pie">Palabras de conclusión (3 mins) | <strong>Canción 94</strong> y Oración final: <span class="asignado">KEVIN GONZALEZ<</span></div>
+<div class="pie">Palabras de conclusión (3 mins) | <strong>Canción 94</strong> y Oración final: <span class="asignado">KEVIN GONZALEZ</span></div>
 </article>
 `;
