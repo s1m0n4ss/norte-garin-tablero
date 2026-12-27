@@ -161,6 +161,9 @@
   .clabel{background:none;color:#3c3c3c;border:none;box-shadow:none;font-weight:600;font-size:0.95rem;padding:0;font-family:'Inter',system-ui,sans-serif;white-space:nowrap;
     text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff,0 0 4px #fff}
   .clabel::before{display:none}
+  .rot-calle{background:none;border:none;pointer-events:none}
+  .rot-calle span{position:absolute;left:0;top:0;display:block;transform-origin:0 0;white-space:nowrap;translate:-50% -50%;font:700 0.8rem 'Inter',system-ui,sans-serif;color:#2b2b2b;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff;letter-spacing:.02em}
+  html.dark .rot-calle span{color:#2b2b2b}
   .z-lejos .plaza-label,.z-medio .clabel.corta,.z-muylejos .clabel{display:none}
   .mz-letra{background:#7c3aed;color:#fff;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.95rem;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45);font-family:'Inter',system-ui,sans-serif}
   .plaza-label{background:var(--plaza);color:#fff;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);font-weight:600;font-size:0.95rem;padding:2px 9px;border-radius:999px;font-family:'Inter',system-ui,sans-serif}
@@ -928,8 +931,11 @@ const CALLES = [
   {nombre:'Los Lagartos', linea:[[-34.439214,-58.75903],[-34.44032,-58.759309]]},
   {nombre:'Hindu Club', linea:[[-34.440311,-58.759314],[-34.439904,-58.761568]]},
   {nombre:'Jockey Club', linea:[[-34.439909,-58.761562],[-34.44225,-58.765994]]},
-  {nombre:'Magallanes', linea:[[-34.421653,-58.756868],[-34.422096,-58.757887]]},
-  {nombre:'Sarmiento', linea:[[-34.422919,-58.75735],[-34.421467,-58.758434]]}
+  // Sarmiento y Magallanes: el mapa base (Esri) las rotula "Calle 1" y "Calle 2". Con cubrir:true no se dibujan
+  // amarillas: se tapan con una calle blanca común y se rotulan con su nombre (ver pintarCubiertas)
+  {nombre:'Magallanes', cubrir:true, linea:[[-34.420943,-58.757383],[-34.423187,-58.755478],[-34.425994,-58.753436],[-34.427004,-58.752529],[-34.428039,-58.752037],[-34.428637,-58.75172]]},
+  {nombre:'Sarmiento', cubrir:true, linea:[[-34.422925,-58.757337],[-34.423636,-58.756763],[-34.424122,-58.756377],[-34.424354,-58.756172]]},
+  {nombre:'Sarmiento', cubrir:true, linea:[[-34.424219,-58.755786],[-34.42481,-58.755339],[-34.425465,-58.75484],[-34.425746,-58.754613],[-34.426382,-58.754114],[-34.426804,-58.753715]]}
 ];
 
 const LETRAS = [
@@ -1280,6 +1286,34 @@ const salonIcon=L.divIcon({
 L.marker([-34.4241,-58.7415],{icon:salonIcon,pane:'salonPane',zIndexOffset:1000}).addTo(map)
   .bindTooltip('Salón del Reino',{direction:'top',offset:[0,-40]});
 
+// Calles que el mapa base rotula mal ("Calle 1", "Calle 2"): se tapan con una calle blanca de borde gris
+// (igual a las demás) y se rotulan con su nombre. Ancho en px según el zoom.
+const CUBIERTAS=()=> (typeof CALLES!=='undefined'?CALLES:[]).filter(c=>c.cubrir);
+const anchoCubierta=z=>Math.max(14,Math.min(32,Math.round(14+(z-16)*3.2)));
+function anguloCalle(a,b){ const dx=(b[1]-a[1])*Math.cos(a[0]*Math.PI/180), dy=b[0]-a[0]; let g=Math.atan2(dy,dx)*180/Math.PI; if(g>90) g-=180; if(g<-90) g+=180; return -g; }
+const capaCubiertas=L.layerGroup().addTo(map);
+function pintarCubiertas(){
+  capaCubiertas.clearLayers();
+  const z=map.getZoom(), w=anchoCubierta(z);
+  CUBIERTAS().forEach(c=>{
+    L.polyline(c.linea,{color:'#b9b4a8',weight:w+2,opacity:1,lineCap:'butt',lineJoin:'round',interactive:false,pane:'callePane'}).addTo(capaCubiertas);
+    L.polyline(c.linea,{color:'#ffffff',weight:w,opacity:1,lineCap:'butt',lineJoin:'round',interactive:false,pane:'callePane'}).addTo(capaCubiertas);
+    if(z<16) return;
+    // un rótulo cada ~220 m, a lo largo de la calle
+    let acum=0, prox=110;
+    for(let i=1;i<c.linea.length;i++){
+      const a=c.linea[i-1], b=c.linea[i], d=map.distance(a,b);
+      while(acum+d>=prox){
+        const f=(prox-acum)/d, p=[a[0]+(b[0]-a[0])*f, a[1]+(b[1]-a[1])*f];
+        L.marker(p,{interactive:false,keyboard:false,pane:'callePane',rotateWithView:true,icon:L.divIcon({className:'rot-calle',html:'<span style="transform:rotate('+anguloCalle(a,b).toFixed(1)+'deg)">'+c.nombre+'</span>',iconSize:[0,0]})}).addTo(capaCubiertas);
+        prox+=220;
+      }
+      acum+=d;
+    }
+  });
+}
+map.on('zoomend',pintarCubiertas); pintarCubiertas();
+
 // Calles clave: borde blanco por debajo (se recorta nítida sobre el mapa) + línea azul
 // Una sola etiqueta por nombre, en el tramo más largo, para no repetir carteles
 if(typeof CALLES!=='undefined' && Array.isArray(CALLES)){
@@ -1287,6 +1321,7 @@ if(typeof CALLES!=='undefined' && Array.isArray(CALLES)){
   const masLargo={};
   CALLES.forEach((c,i)=>{ const d=largo(c.linea); if(!masLargo[c.nombre]||d>masLargo[c.nombre].d) masLargo[c.nombre]={i,d}; });
   CALLES.forEach((c,i)=>{
+    if(c.cubrir) return;
     // Estilo de avenida de Google Maps: amarillo suave con borde ocre (antes azul: confundía)
     L.polyline(c.linea,{color:'#d9a21b',weight:9,opacity:.9,lineCap:'round',lineJoin:'round',interactive:false,pane:'callePane'}).addTo(map);
     const pl=L.polyline(c.linea,{color:'#fde293',weight:6,opacity:1,lineCap:'round',lineJoin:'round',interactive:false,pane:'callePane'}).addTo(map);
@@ -2163,6 +2198,26 @@ function limpiarTextoMapa(ctx,W,H){
    ================================================================ */
 const CRS=L.CRS.EPSG3857;
 function cargarImg(src){ return new Promise(res=>{ const i=new Image(); i.crossOrigin='anonymous'; i.onload=()=>res(i); i.onerror=()=>res(null); i.src=src; }); }
+// Dibuja en un canvas las calles cubiertas (calle blanca + nombre). px: lat/lng -> pixel; esc: escala; z: zoom de las imágenes
+function dibujarCubiertas(g,px,esc,z){
+  const w=Math.max(11,Math.round(anchoCubierta(z)*0.9))/esc;
+  CUBIERTAS().forEach(c=>{
+    g.save(); g.lineCap='butt'; g.lineJoin='round';
+    g.beginPath(); c.linea.forEach((p,i)=>{ const q=px(p); i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]); }); g.strokeStyle='#b9b4a8'; g.lineWidth=w+2/esc; g.stroke(); g.strokeStyle='#ffffff'; g.lineWidth=w; g.stroke();
+    let acum=0, prox=110;
+    for(let i=1;i<c.linea.length;i++){
+      const a=c.linea[i-1], b=c.linea[i], d=L.latLng(a).distanceTo(L.latLng(b));
+      while(acum+d>=prox){
+        const f=(prox-acum)/d, q=px([a[0]+(b[0]-a[0])*f, a[1]+(b[1]-a[1])*f]);
+        g.save(); g.translate(q[0],q[1]); g.rotate(anguloCalle(a,b)*Math.PI/180); g.font='700 '+Math.round(15/esc)+'px Inter, Arial, sans-serif'; g.textAlign='center'; g.textBaseline='middle';
+        g.lineWidth=3/esc; g.strokeStyle='#fff'; g.lineJoin='round'; g.strokeText(c.nombre,0,0); g.fillStyle='#2b2b2b'; g.fillText(c.nombre,0,0); g.restore();
+        prox+=220;
+      }
+      acum+=d;
+    }
+    g.restore();
+  });
+}
 async function dibujarMapaTarjeta(t,W,H,meta){
   const cv=document.createElement('canvas'); cv.width=W; cv.height=H;
   const g=cv.getContext('2d'); g.fillStyle='#f2efe9'; g.fillRect(0,0,W,H);
@@ -2198,10 +2253,13 @@ async function dibujarMapaTarjeta(t,W,H,meta){
   // territorios vecinos: borde gris fino, para ubicarse
   ordenados.forEach(v=>{ if(v===t) return; linea(v.poly,true); g.strokeStyle='rgba(60,60,60,.85)'; g.lineWidth=3/s; g.setLineDash([12/s,8/s]); g.stroke(); g.setLineDash([]); });
   // calles clave (debajo del borde del territorio)
-  (typeof CALLES!=='undefined'?CALLES:[]).forEach(c=>{ linea(c.linea,false); g.strokeStyle='rgba(217,162,27,.85)'; g.lineWidth=10/s; g.lineCap='round'; g.stroke(); });
+  (typeof CALLES!=='undefined'?CALLES:[]).filter(c=>!c.cubrir).forEach(c=>{ linea(c.linea,false); g.strokeStyle='rgba(217,162,27,.85)'; g.lineWidth=10/s; g.lineCap='round'; g.stroke(); });
   // el territorio: relleno suave + borde fuerte
   if(!vec){ linea(t.poly,true); g.fillStyle=colorTerr(t.num)+'55'; g.fill(); g.strokeStyle='#111'; g.lineWidth=7/s; g.lineJoin='round'; g.stroke(); }
   if(!vec) await capa(capaNombres._url); // nombres de calles por encima (con capa vectorial van los nuestros)
+  // Sarmiento y Magallanes: tapan el "Calle 1"/"Calle 2" del mapa base; el borde del territorio se vuelve a marcar encima
+  dibujarCubiertas(g,px,s,z);
+  if(!vec){ g.save(); linea(t.poly,true); g.clip(); (CUBIERTAS()).forEach(c=>{ linea(c.linea,false); g.strokeStyle=colorTerr(t.num)+'55'; g.lineWidth=Math.max(11,Math.round(anchoCubierta(z)*0.9))/s+2/s; g.lineCap='butt'; g.stroke(); }); g.restore(); linea(t.poly,true); g.strokeStyle='#111'; g.lineWidth=7/s; g.lineJoin='round'; g.stroke(); }
   // letras de manzana (si hay capa vectorial, van en ella)
   if(!vec) LETRAS_DATA.filter(l=>puntoEnPolo(l.lat,l.lng,t.poly)).forEach(l=>{
     const q=px([l.lat,l.lng]); g.beginPath(); g.arc(q[0],q[1],30/s,0,Math.PI*2); g.fillStyle='#5b21b6'; g.fill(); g.lineWidth=5/s; g.strokeStyle='#fff'; g.stroke();
@@ -2288,8 +2346,10 @@ async function dibujarMapaCompleto(W,H){
     g.strokeStyle='#1f2937'; g.lineWidth=2.5/s; g.lineJoin='round'; g.stroke();
   });
   await capa(capaNombres._url); // nombres de calles
+  dibujarCubiertas(g,px,s,z);
+  ordenados.forEach(t=>{ linea(t.poly,true); g.strokeStyle='#1f2937'; g.lineWidth=2.5/s; g.lineJoin='round'; g.stroke(); });
   // calles clave
-  (typeof CALLES!=='undefined'?CALLES:[]).forEach(c=>{ linea(c.linea,false); g.strokeStyle='rgba(217,162,27,.9)'; g.lineWidth=7/s; g.lineCap='round'; g.stroke(); });
+  (typeof CALLES!=='undefined'?CALLES:[]).filter(c=>!c.cubrir).forEach(c=>{ linea(c.linea,false); g.strokeStyle='rgba(217,162,27,.9)'; g.lineWidth=7/s; g.lineCap='round'; g.stroke(); });
   // límite de la congregación
   linea(CONTORNO,true); g.strokeStyle='#15803d'; g.lineWidth=4/s; g.setLineDash([14/s,10/s]); g.stroke(); g.setLineDash([]);
   // números de territorio
