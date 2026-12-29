@@ -1116,7 +1116,7 @@ window.VIDA_MINISTERIO_DATA = `
 <section class="bloque rojo">
 <h3>NUESTRA VIDA CRISTIANA</h3>
 <div class="section"><div class="sect-title"><h4><strong>Canción 2</h4></div></div>
-<div class="section"><div class="sect-title"><h4>7. Necesidades de la congregación</h4></div><span class="asignado">ADOLFO GUTIERREZ</span><div class="duration">(15 mins.)</div></div>
+<div class="section"><div class="sect-title"><h4>7. Informe 8 del Cuerpo Gobernante del año 2026</h4></div></div>
 <div class="section"><div class="sect-title"><h4>8. Estudio biblico de congregación (GWT libro 26 párrs. 1-6 y recuadro 26-A)</h4></div><span class="asignado">LUCAS DOS SANTOS</span><div class="duration">(30 mins.)</div></div>
 </section>
 <div class="pie">Palabras de conclusión (3 mins) | <strong>Canción 164</strong> y Oración final: <span class="asignado">MANUEL FERIL</span></div>
@@ -1139,7 +1139,7 @@ window.VIDA_MINISTERIO_DATA = `
 <h3>SEAMOS MEJORES MAESTROS</h3>
 <div class="section"><div class="sect-title"><h4>4. Empecemos conversaciones</h4></div><span class="asignado">TAMARA NATALE / ANDREA GUTIERREZ</span><div class="duration">(3 mins.)</div></div>
 <div class="section"><div class="sect-title"><h4>5. Hagamos revisitas</h4></div><span class="asignado">MABEL ZUÑIGA / CECILIA LEAL</span><div class="duration">(4 mins.)</div></div>
-<div class="section"><div class="sect-title"><h4>6. Expliquemos nuestras creencias</h4></div><span class="asignado">SUSANA ARAOZ / NORMA BARREDA</span><div class="duration">(5 mins.)</div></div>
+<div class="section"><div class="sect-title"><h4>6. Expliquemos nuestras creencias</h4></div><span class="asignado">SUSANA ARAOZ / NORMA BARRERA</span><div class="duration">(5 mins.)</div></div>
 </section>
 <section class="bloque rojo">
 <h3>NUESTRA VIDA CRISTIANA</h3>
