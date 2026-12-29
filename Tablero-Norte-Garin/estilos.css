@@ -217,6 +217,33 @@ html.dark .ng-theme-btn .t-light { display: none; }
 .ng-hoy .empty { font-size: 1.05rem; margin: 0; }
 .ng-hoy .ng-btn { margin-top: var(--s-1); }
 
+/* Aviso de Inicio (limpieza profunda): toda la tarjeta es un enlace */
+.ng-cartel {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--s-2);
+  background: var(--bg-card); color: var(--text); text-decoration: none; padding: var(--s-2);
+  border-left: 4px solid var(--accent-warm); border-radius: var(--r-card); box-shadow: var(--shadow-card);
+}
+.ng-cartel[hidden] { display: none; }
+.ng-cartel .txt { display: grid; gap: .25rem; }
+.ng-cartel .tit { font-size: 1.15rem; font-weight: 700; color: var(--accent-warm); }
+.ng-cartel .prox { font-weight: 600; }
+.ng-cartel .go { font-size: 1.4rem; color: var(--accent-warm); }
+
+/* Ventana de aviso que se abre sola al entrar a Inicio */
+.ng-ventana {
+  --ancho: min(26rem, 100vw - 24px);   /* centrada según 100vw, aunque la página sea más ancha */
+  margin: auto 0; left: calc((100vw - var(--ancho)) / 2); right: auto; width: var(--ancho);
+  max-height: calc(100dvh - 24px); overflow-y: auto;
+  background: var(--bg-card); color: var(--text); padding: var(--s-3); text-align: center;
+  border: 0; border-top: 8px solid var(--accent-warm); border-radius: var(--r-card); box-shadow: var(--shadow-card);
+}
+.ng-ventana[open] { display: grid; gap: var(--s-2); }
+.ng-ventana::backdrop { background: rgba(0, 0, 0, .65); }
+.ng-ventana h2 { font-size: 1.6rem; font-weight: 700; line-height: 1.25; margin: 0; color: var(--accent-warm); outline: none; }
+.ng-ventana p { font-size: 1.15rem; margin: 0; }
+.ng-ventana .prox { font-size: 1.3rem; font-weight: 700; }
+.ng-ventana .ng-btn { width: 100%; }
+
 /* Salidas: semanas plegables y pestañas de días */
 details.ng-week { background: var(--bg-card); border: 2px solid transparent; border-radius: var(--r-card); overflow: hidden; box-shadow: var(--shadow-card); }
 details.ng-week[open] { border-color: var(--border-strong); }   /* el borde solo marca la semana abierta */

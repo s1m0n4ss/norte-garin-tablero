@@ -1003,6 +1003,8 @@
     <main class="main-wrap ng-stack" style="padding-top:var(--s-3)">
       <div id="notif-banner-container"></div>
 
+      <a id="aviso-limpieza" class="ng-cartel" href="limpieza.html" hidden></a>
+
       <div id="ng-hoy"></div>
 
       <a href="https://jworg.zoom.us/my/norte.garin?pwd=ZXVVZWhZTmdTNFpuUkI3c014RFlMQT09" target="_blank" rel="noopener" class="ng-btn ng-zoom">
@@ -1043,6 +1045,15 @@
         </nav>
       </section>
     </main>
+
+    <!-- Ventana de limpieza profunda: se abre sola al entrar, una vez por día -->
+    <dialog id="ventana-limpieza" class="ng-ventana" aria-labelledby="t-ventana">
+      <h2 id="t-ventana" tabindex="-1" autofocus>Limpieza profunda del Salón</h2>
+      <p id="ventana-dias"></p>
+      <p id="ventana-prox" class="prox"></p>
+      <form method="dialog"><button class="ng-btn">Entendido</button></form>
+      <a class="ng-btn secondary" href="limpieza.html">Ver la página de Limpieza</a>
+    </dialog>
 
     <!-- DATA SCRIPTS -->
     <script src="salidas-data.js"></script>
@@ -1147,6 +1158,7 @@
         document.getElementById("dash-discurso").innerText = disc ? `“${disc.title}” — ${fechaCompleta(disc.dateObj)}` : "Consulte el programa";
 
         renderHoy(now);
+        renderAvisoLimpieza(now);
       }
 
       // ── HOY Y PRÓXIMA SALIDA (misma información que antes mostraba el carrusel) ──
@@ -1191,6 +1203,63 @@
         out += '<a class="ng-btn secondary" href="salidas.html">Ver todo el programa de salidas</a></section>';
         box.innerHTML = out;
       }
+
+      // ── AVISO DE LIMPIEZA PROFUNDA ──
+      // Misma regla que limpieza.html: cada 3 meses desde abril de 2026, todos los lunes del mes.
+      // Se muestra desde 7 días antes de que empiece el mes hasta el último lunes inclusive.
+      function esLimpiezaProfunda(y, m) {
+        const diff = y * 12 + m - (2026 * 12 + 3);
+        return diff >= 0 && diff % 3 === 0;
+      }
+
+      function datosLimpiezaProfunda(now) {
+        const hoy = getDateOnly(now);
+        const enUnaSemana = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + 7);
+        for (const ref of [hoy, enUnaSemana]) {
+          const y = ref.getFullYear(), m = ref.getMonth();
+          if (!esLimpiezaProfunda(y, m)) continue;
+          const lunes = [];
+          for (let d = new Date(y, m, 1); d.getMonth() === m; d.setDate(d.getDate() + 1)) {
+            if (d.getDay() === 1) lunes.push(new Date(d));
+          }
+          const prox = lunes.find((d) => d >= hoy);
+          if (!prox) continue;
+          const nums = lunes.map((d) => d.getDate());
+          return {
+            dias: "Todos los lunes de " + MESES_L[m] + ": " + nums.slice(0, -1).join(", ") + " y " + nums[nums.length - 1] + ".",
+            prox: (prox.getTime() === hoy.getTime() ? "Hoy, " : "Próxima: ") + fechaCompleta(prox).toLowerCase(),
+          };
+        }
+        return null;
+      }
+
+      function renderAvisoLimpieza(now) {
+        const info = datosLimpiezaProfunda(now);
+        const box = document.getElementById("aviso-limpieza");
+        box.hidden = !info;
+        if (!info) return;
+        box.innerHTML = '<span class="txt"><span class="tit">Limpieza profunda del Salón</span><span>' + esc(info.dias) +
+          '</span><span class="prox">' + esc(info.prox) + '</span></span><span class="go" aria-hidden="true">›</span>';
+        abrirVentanaLimpieza(info, now);
+      }
+
+      // Se abre sola una vez por día en cada celular; se anota como vista recién al cerrarla.
+      const VISTA_LIMPIEZA = "limpieza-profunda-vista";
+      function abrirVentanaLimpieza(info, now) {
+        const v = document.getElementById("ventana-limpieza");
+        let vista = null;
+        try { vista = localStorage.getItem(VISTA_LIMPIEZA); } catch (e) {}
+        if (v.open || !v.showModal || vista === now.toDateString()) return;
+        const anotar = () => { try { localStorage.setItem(VISTA_LIMPIEZA, now.toDateString()); } catch (e) {} };
+        document.getElementById("ventana-dias").textContent = info.dias;
+        document.getElementById("ventana-prox").textContent = info.prox;
+        v.onclose = anotar;
+        v.querySelector("a").onclick = anotar;
+        v.showModal();
+      }
+
+      // Si la app quedó abierta de fondo, al volver a ella se actualiza y avisa igual.
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) updateDashboard(); });
 
       document.addEventListener("DOMContentLoaded", updateDashboard);
     </script>
