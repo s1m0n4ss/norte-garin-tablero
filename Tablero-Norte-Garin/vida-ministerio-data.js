@@ -1076,7 +1076,7 @@ window.VIDA_MINISTERIO_DATA = `
 <section class="bloque verde">
 <h3>TESOROS DE LA BIBLIA</h3>
 <div class="section"><div class="sect-title"><h4>1. Ayudemos a otros a sobrevivir al Armagedón</h4></div><span class="asignado">SEBASTIAN BRASCCETTA</span><div class="duration">(10 mins.)</div></div>
-<div class="section"><div class="sect-title"><h4>2. Busquemos perlas escondidas</h4></div><span class="asignado">HORACIO SALGADO</span><div class="duration">(10 mins.)</div></div>
+<div class="section"><div class="sect-title"><h4>2. Busquemos perlas escondidas</h4></div><span class="asignado">LUCAS SEGOVIA</span><div class="duration">(10 mins.)</div></div>
 <div class="section"><div class="sect-title"><h4>3. Lectura de la biblia (Eze 9:1-11)</h4></div><span class="asignado">JUAN CARLOS SANCHEZ</span><div class="duration">(4 mins.)</div></div>
 </section>
 <section class="bloque amarillo">
@@ -1089,7 +1089,7 @@ window.VIDA_MINISTERIO_DATA = `
 <h3>NUESTRA VIDA CRISTIANA</h3>
 <div class="section"><div class="sect-title"><h4><strong>Canción 60</h4></div></div>
 <div class="section"><div class="sect-title"><h4>7. “Te salvarás a ti mismo y también a los que te escuchan”</h4></div><span class="asignado">CAETANO FERRARI</span><div class="duration">(15 mins.)</div></div>
-<div class="section"><div class="sect-title"><h4>8. Estudio biblico de congregación (wcg cap. 23.)</h4></div><span class="asignado">DANIEL ALBIS</span><div class="duration">(30 mins.)</div></div>
+<div class="section"><div class="sect-title"><h4>8. Estudio biblico de congregación (wcg cap. 23.)</h4></div><span class="asignado">ELVIO CASCO</span><div class="duration">(30 mins.)</div></div>
 </section>
 <div class="pie">Palabras de conclusión (3 mins) | <strong>Canción 135</strong> y Oración final: <span class="asignado">JUAN CARLOS SANCHEZ</span></div>
 <span class="lector-estudio">JEREMÍAS ARRICHETTA</span>
