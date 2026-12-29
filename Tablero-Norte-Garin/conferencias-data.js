@@ -110,5 +110,68 @@ window.CONFERENCIAS_DATA = [
       }
     ],
     salen: []
+  },
+  {
+    month: "Enero 2027",
+    monthIdx: 0,
+    year: 2027,
+    vienen: [
+      {
+        date: "3",
+        day: "Dom",
+        time: "10:00",
+        pendiente: true,
+        title: "",
+        speaker: "",
+        congregation: "",
+        chairman: "Jeremías Arrichetta",
+        lector: "Adolfo Gutiérrez"
+      },
+      {
+        date: "10",
+        day: "Dom",
+        time: "10:00",
+        pendiente: true,
+        title: "",
+        speaker: "",
+        congregation: "",
+        chairman: "Kevin González",
+        lector: "Sebastián Brasccetta"
+      },
+      {
+        date: "17",
+        day: "Dom",
+        time: "10:00",
+        pendiente: true,
+        title: "",
+        speaker: "",
+        congregation: "",
+        chairman: "Adolfo Gutiérrez",
+        lector: "Horacio Salgado"
+      },
+      {
+        date: "24",
+        day: "Dom",
+        time: "10:00",
+        pendiente: true,
+        title: "",
+        speaker: "",
+        congregation: "",
+        chairman: "León Segovia",
+        lector: "Pablo Zúñiga"
+      },
+      {
+        date: "31",
+        day: "Dom",
+        time: "10:00",
+        pendiente: true,
+        title: "",
+        speaker: "",
+        congregation: "",
+        chairman: "Sebastián Brasccetta",
+        lector: "Sin lectura"
+      }
+    ],
+    salen: []
   }
 ];
