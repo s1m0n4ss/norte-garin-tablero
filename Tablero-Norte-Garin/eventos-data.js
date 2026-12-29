@@ -40,6 +40,13 @@ window.EVENTOS_DATA = [
     location: "Salón de Asambleas de Ezeiza",
   },
   {
+    type: "visita",
+    title: "Visita a la congregación del superintendente de circuito",
+    date: "2027-01-26",
+    description: "Martes 26 al domingo 31 de enero",
+    location: "Salón del Reino Norte Garín",
+  },
+  {
     type: "asamblea",
     title: "Asamblea de circuito",
     date: "2027-03-06",
