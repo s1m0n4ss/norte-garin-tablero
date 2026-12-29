@@ -169,7 +169,7 @@ window.CONFERENCIAS_DATA = [
         speaker: "",
         congregation: "",
         chairman: "Sebastián Brasccetta",
-        lector: "Sin lectura"
+        lector: ""
       }
     ],
     salen: []
