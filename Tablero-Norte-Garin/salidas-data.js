@@ -720,7 +720,111 @@
     },
   };
 
-  const CALENDARIO = [JUN_2026, JUL_2026, AGO_2026, SEP_2026, OCT_2026, NOV_2026, DIC_2026];
+  // =========================
+  //   ENERO 2027
+  // =========================
+  const ENE_2027 = {
+    y: 2027,
+    m: 1,
+    d: {
+      1: [{ type: "feriado", l: "Año Nuevo · Sin salida" }],
+
+      2: [
+        { h: "9:30", l: "Salida congregacional · Plaza Barrio Salas", c: "León Segovia", t: "52" },
+        { h: "18:00", l: "Pred. Pública · Estación Garín", c: "Adolfo Gutiérrez" },
+      ],
+
+      3: [{ type: "reunion", l: "Reunión de congregación" }],
+
+      4: [{ h: "10:00", l: "Casa Carmen Casas", c: "León Segovia", t: "16" }],
+
+      5: [{ h: "18:00", l: "Plaza de Vicenzo", c: "Horacio Salgado", t: "46" }],
+
+      6: [
+        { h: "9:00", l: "Familia Flores", c: "Francisco Araoz", t: "9" },
+        { h: "19:00", l: "📞 Por Zoom", c: "Juan Carlos Sánchez" },
+      ],
+
+      7: [{ h: "9:00", l: "Colón y Magallanes", c: "Juan Carlos Sánchez", t: "29" }],
+
+      8: [{ h: "9:00", l: "Casa Doris Talarico", c: "León Segovia", t: "23" }],
+
+      9: [
+        { h: "9:30", l: "Grupo 1 – Almirante Brown y Francia", c: "Jeremías Arrichetta", t: "22" },
+        { h: "9:30", l: "Grupo 2 – Casa Carmen Casas", c: "Lucas Dos Santos", t: "17" },
+        { h: "9:30", l: "Grupo 3 – Familia Sánchez", c: "Juan Carlos Sánchez", t: "8" },
+        { h: "9:30", l: "Grupo 4 – Hermana Norma Barrera", c: "Adolfo Gutiérrez", t: "37" },
+        { h: "18:00", l: "Pred. Pública · Estación Garín", c: "Adolfo Gutiérrez" },
+      ],
+
+      10: [{ type: "reunion", l: "Reunión de congregación" }],
+
+      11: [{ h: "10:00", l: "Paso y San Martín", c: "León Segovia", t: "7" }],
+
+      12: [{ h: "18:00", l: "Plaza de Vicenzo", c: "Horacio Salgado", t: "41" }],
+
+      13: [{ h: "9:00", l: "Familia Flores", c: "Francisco Araoz", t: "27" }],
+
+      14: [{ h: "9:00", l: "F. Diaz y 1 de Mayo", c: "Juan Carlos Sánchez", t: "35" }],
+
+      15: [{ h: "9:00", l: "Casa Doris Talarico", c: "León Segovia", t: "19" }],
+
+      16: [
+        { h: "9:30", l: "Salida congregacional · Beliera y F. Diaz", c: "Lucas Segovia", t: "26" },
+        { h: "18:00", l: "Pred. Pública · Estación Garín", c: "Adolfo Gutiérrez" },
+      ],
+
+      17: [{ type: "reunion", l: "Reunión de congregación" }],
+
+      18: [{ h: "10:00", l: "Patricias Argentinas y Calle 3", c: "León Segovia", t: "34" }],
+
+      19: [{ h: "18:00", l: "Plaza de Vicenzo", c: "Horacio Salgado", t: "44" }],
+
+      20: [
+        { h: "9:00", l: "Familia Flores", c: "Francisco Araoz", t: "33" },
+        { h: "19:00", l: "📞 Por Zoom", c: "Juan Carlos Sánchez" },
+      ],
+
+      21: [{ h: "9:00", l: "Francia y Centenario", c: "Juan Carlos Sánchez", t: "20" }],
+
+      22: [{ h: "9:00", l: "Casa Doris Talarico", c: "León Segovia", t: "24" }],
+
+      23: [
+        { h: "9:30", l: "Grupo 1 – Golf Club Argentino y Jockey Club", c: "León Segovia", t: "51" },
+        { h: "9:30", l: "Grupo 2 – Campo Municipal de Golf y Golf Club Universitario", c: "Manuel Feril", t: "50" },
+        { h: "9:30", l: "Grupo 3 – G. C. Concordia y Ravignani", c: "Pablo Zúñiga", t: "53" },
+        { h: "9:30", l: "Grupo 4 – G. C. Concordia y Ambrosetti", c: "Lucas Segovia", t: "54" },
+        { h: "18:00", l: "Pred. Pública · Estación Garín", c: "Adolfo Gutiérrez" },
+      ],
+
+      24: [{ type: "reunion", l: "Reunión de congregación" }],
+
+      25: [{ h: "10:00", l: "F. Diaz y Magallanes", c: "León Segovia", t: "31" }],
+
+      26: [{ type: "reunion", l: "Reunión de congregación · Visita del superintendente de circuito" }],
+
+      27: [
+        { h: "9:00", l: "Familia Flores", c: "Mauricio Tierno", t: "15" },
+        { h: "18:00", l: "Familia Segovia", c: "Mauricio Tierno", t: "25" },
+      ],
+
+      28: [
+        { h: "9:00", l: "Familia Miño", c: "Mauricio Tierno", t: "12" },
+        { h: "18:00", l: "Casa Cintia Cancino", c: "Mauricio Tierno", t: "32" },
+      ],
+
+      29: [{ h: "9:00", l: "Casa Doris Talarico", c: "Mauricio Tierno", t: "18" }],
+
+      30: [
+        { h: "9:30", l: "Salida congregacional · Salón del Reino", c: "Mauricio Tierno", t: "3, 6, 10, 11" },
+        { h: "18:00", l: "Familia Sarraute", c: "Mauricio Tierno", t: "21" },
+      ],
+
+      31: [{ type: "reunion", l: "Reunión de congregación" }],
+    },
+  };
+
+  const CALENDARIO = [JUN_2026, JUL_2026, AGO_2026, SEP_2026, OCT_2026, NOV_2026, DIC_2026, ENE_2027];
 
   function getEntriesForDate(date) {
     const d = startOfDay(date);
@@ -762,6 +866,7 @@
     OCT_2026,
     NOV_2026,
     DIC_2026,
+    ENE_2027,
     getEntriesForDate,
     getTodayText,
     getDayText,
